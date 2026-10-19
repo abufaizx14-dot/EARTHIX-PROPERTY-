@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "earthix-property",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-04-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  // next/image optimisation on Cloudflare (Images binding)
+  "images": { "binding": "IMAGES" },
+  // IP based rate limiting for /api/submit/* and /api/otp/*  (10 requests / 60 s per IP and endpoint)
+  "unsafe": {
+    "bindings": [
+      { "name": "RATE_LIMITER", "type": "ratelimit", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+    ]
+  }
+}

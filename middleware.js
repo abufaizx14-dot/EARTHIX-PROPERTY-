@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { updateSession } from "@/lib/supabase/middleware";
+
+const LOCALES = ["en", "hi", "ur"];
+const DEFAULT_LOCALE = "en";
+
+function pickLocale(request) {
+  const c = request.cookies.get("NEXT_LOCALE");
+  if (c && LOCALES.includes(c.value)) return c.value;
+  const accept = (request.headers.get("accept-language") || "").toLowerCase();
+  for (const part of accept.split(",")) { const l = part.trim().slice(0, 2); if (LOCALES.includes(l)) return l; }
+  return DEFAULT_LOCALE;
+}
+
+export async function middleware(request) {
+  const { pathname } = request.nextUrl;
+  const seg = pathname.split("/")[1];
+  // 1) every public URL carries a locale: /  ->  /en , /properties -> /en/properties
+  if (!LOCALES.includes(seg)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/" + pickLocale(request) + (pathname === "/" ? "" : pathname);
+    return NextResponse.redirect(url, 308);
+  }
+  // 2) /{locale}/admin is only for signed-in admins (everything under it except /admin/login)
+  const rest = pathname.split("/").slice(2);
+  const isAdmin = rest[0] === "admin" && rest[1] !== "login";
+  // Visitors without a Supabase auth cookie (almost everyone) skip the Supabase round trip entirely.
+  const hasAuthCookie = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
+  const toLogin = () => { const url = request.nextUrl.clone(); url.pathname = "/" + seg + "/admin/login"; url.search = ""; return NextResponse.redirect(url); };
+  if (!hasAuthCookie) return isAdmin ? toLogin() : NextResponse.next();
+  let supabase, res, user;
+  try { ({ supabase, res, user } = await updateSession(request)); }
+  catch (e) { return isAdmin ? toLogin() : NextResponse.next(); } // Supabase unreachable: public pages still open
+  if (isAdmin) {
+    let ok = false;
+    if (user) { const { data } = await supabase.rpc("is_admin"); ok = data === true; }
+    if (!ok) return toLogin();
+  }
+  return res;
+}
+
+export const config = { matcher: ["/((?!api|_next/static|_next/image|favicon.ico|logo.webp|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)"] };

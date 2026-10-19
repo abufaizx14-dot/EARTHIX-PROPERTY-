@@ -1,0 +1,139 @@
+{
+ "T": {
+  "tagline": "Private property matchmaking for Saharsa",
+  "skip": "Skip to content",
+  "navBuy": "Buy",
+  "navSell": "Sell",
+  "navRent": "Rent",
+  "navCategories": "Categories",
+  "navHow": "How",
+  "navContact": "Contact",
+  "login": "Login",
+  "dashboard": "Dashboard",
+  "buyProperty": "Buy Property",
+  "sellProperty": "Sell Property",
+  "rentProperty": "Rent Property",
+  "bookMeeting": "Book a Meeting",
+  "heroPill": "Saharsa District Only",
+  "heroSub": "A private, broker-facilitated matchmaking service for verified buyers and sellers. Your requirement, your number and your documents stay with us — details are never made public.",
+  "heroLine": "Details never public · Commission told upfront · Free first meeting",
+  "chipPrivate": "100% private",
+  "chipCommission": "Transparent commission",
+  "chipVerified": "Admin-verified listings",
+  "showcaseTag": "Showcase property",
+  "illustrative": "Illustrative image",
+  "verified": "Verified",
+  "saved": "Saved",
+  "savedOk": "Added to saved",
+  "storageFull": "Storage full – use image URL instead",
+  "noResults": "No properties match these filters.",
+  "perMonth": "/mo",
+  "perKatha": "per Katha",
+  "brand": "Earthix Property",
+  "pillCats": "Categories We Serve",
+  "viewAllCats": "View all categories",
+  "wantSell": "Want to sell? Submit a Sell Request",
+  "wantRent": "Give or take on rent? Submit a Rent Request",
+  "menu": "Menu",
+  "close": "Close",
+  "language": "Language",
+  "prev": "Previous",
+  "next": "Next",
+  "whatsapp": "WhatsApp",
+  "save": "Save",
+  "office": "Office",
+  "signature": "— Earthix Property",
+  "navHome": "Earthix Property",
+  "pillEco": "Property Ecosystem",
+  "subEco": "Land, homes, shops and services — everything under one private roof.",
+  "explore": "Explore",
+  "pillWhy": "Why Earthix Property",
+  "subWhy": "We keep your details private, check every paper, and tell you our commission before anything else.",
+  "pillShow": "Showcase Properties",
+  "subShow": "Sample listings to show how we present a property. Details are shared only after a meeting.",
+  "pillHow": "How Earthix Property Works",
+  "subHow": "No public listings. No pressure. Just a clear path from first call to registry.",
+  "pillSafe": "How We Verify & Keep You Safe",
+  "subSafe": "Four checks happen before any introduction.",
+  "pillAreas": "Areas We Serve",
+  "subAreas": "Saharsa district only.",
+  "pillTools": "Property Tools",
+  "subTools": "Free helpers for land units, price per unit and home-loan EMI.",
+  "pillRev": "Trusted by Property Owners",
+  "subRev": "Real words from families and business owners in Saharsa.",
+  "browse": "Browse properties",
+  "open": "Open",
+  "subscribe": "Subscribe",
+  "emailPh": "Enter your email",
+  "newsLine": "New verified listings and local land-market updates.",
+  "noSpam": "No spam. Only useful updates.",
+  "ctaSub": "Buy, sell or simply ask a question — we keep it private and simple.",
+  "askWa": "Ask us on WhatsApp",
+  "footTag": "Private, admin-verified property matchmaking for Saharsa district, Bihar.",
+  "notFound": "Page not found",
+  "backHome": "Back to home",
+  "converter": "Unit Converter",
+  "value": "Value",
+  "unit": "Unit",
+  "unitNote": "Local units vary. Confirm with the amin or registry office.",
+  "allBlocks": "All blocks",
+  "allCats": "All categories",
+  "enquire": "Enquire on WhatsApp",
+  "privateNote": "Owner and document details are shared only after a meeting.",
+  "back": "Back"
+ },
+ "H": {
+  "hero": [
+   "Buy & Sell Property, ",
+   "Privately & Safely."
+  ],
+  "cats": [
+   "Trusted by Growing ",
+   "Families."
+  ],
+  "eco": [
+   "One Ecosystem. ",
+   "Every Need."
+  ],
+  "why": [
+   "Why People Choose ",
+   "Earthix Property."
+  ],
+  "showcase": [
+   "Fresh From Our ",
+   "Books."
+  ],
+  "how": [
+   "Four Simple ",
+   "Steps."
+  ],
+  "safety": [
+   "Safety Before ",
+   "Speed."
+  ],
+  "areas": [
+   "Ten Blocks of ",
+   "Saharsa."
+  ],
+  "tools": [
+   "Small Tools, Big ",
+   "Clarity."
+  ],
+  "reviews": [
+   "Trusted by ",
+   "Property Owners."
+  ],
+  "news": [
+   "Stay Updated with ",
+   "Earthix Property"
+  ],
+  "cta": [
+   "Ready to Make a Move?",
+   ""
+  ],
+  "req": [
+   "Buy or Sell, ",
+   "Privately."
+  ]
+ }
+}
