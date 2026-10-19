@@ -1,0 +1,32 @@
+name: Unzip earthix-property fixed
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["earthix-property.zip"]
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract zip to repo root
+        run: |
+          set -e
+          test -f earthix-property.zip
+          unzip -q earthix-property.zip -d /tmp/ep
+          cp -a /tmp/ep/earthix-property/. .
+          rm -f earthix-property.zip
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract EARTHIX PROPERTY project" || echo "nothing to commit"
+          git push origin main
