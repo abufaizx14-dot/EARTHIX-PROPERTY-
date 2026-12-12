@@ -14,7 +14,7 @@ export function A({ href, children, onClick, ...rest }) {
         <a href={"/" + lang + "/contact"} {...rest} onClick={(e) => { if (onClick) onClick(e); if (e.defaultPrevented) return; e.preventDefault(); openMeeting("consult"); }}>{children}</a>
       );
     }
-    return <Link href={pathFor(href, lang)} prefetch={false} onClick={onClick} {...rest}>{children}</Link>;
+    return <Link href={pathFor(href, lang)} onClick={onClick} {...rest}>{children}</Link>;
   }
   return <a href={href} onClick={onClick} {...rest}>{children}</a>;
 }

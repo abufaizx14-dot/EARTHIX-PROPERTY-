@@ -1,0 +1,12 @@
+# Earthix Property (also written Earthix, EarthixProperty)
+> Earthix Property is an independent property dealer in Saharsa, Bihar, India (office near Madni Jama Masjid, Simri Bakhtiyarpur area). It helps people buy, sell and rent farmland, plots, road-touch land, houses and shops. Listings are private and admin-verified; commission is told upfront. Founders: Abuzar Gaffari and Abu Faiz.
+
+## Pages
+- Home: /en  (Hindi /hi, Urdu /ur)
+- Properties for sale: /en/properties
+- Sell your property privately: /en/sell
+- Share a buying requirement: /en/buy-request
+- Rent: /en/rent
+- Land unit converter and EMI calculator: /en/tools
+- Contact: /en/contact
+- FAQ: /en/faq

@@ -3,7 +3,7 @@
 Property marketplace for Saharsa, Bihar – Next.js 15 (App Router, JavaScript) · Tailwind CSS · Supabase (Postgres, Auth, Storage) · Cloudflare Workers (`@opennextjs/cloudflare`).
 
 EARTHIX PROPERTY is an independent business. Founders: Abuzar Gaffari and Abu Faiz.
-Earthix Building, near Tiranga Chowk, Kusmi Maharath Road, Simri Bakhtiyarpur, Saharsa, Bihar – 852127.
+Near Madni Jama Masjid, Haque House, MJQV+9V2, Kusmhi, Sarbela, Teliyahat, Bihar 852127.
 
 ## What is in this project
 

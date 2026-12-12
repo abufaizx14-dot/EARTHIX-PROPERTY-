@@ -1,16 +1,18 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { LANG_IDX } from "@/lib/app/constants";
 import { Heading, pick, useLang } from "@/components/core/lang";
 import { SEED_REVIEWS, rvInitial } from "@/lib/app/seed";
 import { getDb, saveDb } from "@/lib/app/store";
 import { EMAIL_RE, makeId } from "@/lib/app/helpers";
 import { Icon } from "@/components/core/media";
-import { allReviews } from "@/components/admin/Admin";
+import { allReviews } from "@/lib/app/live";
 import { Section } from "@/components/pages/MorePages2";
 import { SectionHead } from "@/components/home/HomeSections";
 import { PickBtn } from "@/components/forms/FormKit";
 import { REMOTE, submitRemote } from "@/lib/app/backend";
+import { consentProof, optGet, optSet } from "@/lib/app/consent";
+import { useConsentGate } from "@/components/forms/ConsentBox";
 import { QUEUED_MSG } from "@/lib/app/backend";
 import { tr } from "@/lib/i18n";
 
@@ -36,7 +38,29 @@ function rvAgo(at, lang) {
   } catch (e) { return ""; }
 }
 
-function rvVoted() { try { return JSON.parse(window.localStorage.getItem("pm_helpful") || "[]"); } catch (e) { return []; } }
+// Reviewer photo: centre-crop to a small square so it stays light (about 10 KB).
+function rvAvatar(file, size = 160) {
+  return new Promise((res, rej) => {
+    if (!file || !/^image\//.test(file.type) || file.size > 10 * 1024 * 1024) { rej(new Error("bad")); return; }
+    const fr = new FileReader();
+    fr.onerror = rej;
+    fr.onload = () => {
+      const im = new Image();
+      im.onerror = rej;
+      im.onload = () => {
+        const s = Math.min(im.width, im.height);
+        const c = document.createElement("canvas");
+        c.width = size; c.height = size;
+        c.getContext("2d").drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, size, size);
+        res(c.toDataURL("image/jpeg", 0.8));
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+function rvVoted() { try { return JSON.parse((optGet("earthix_property_helpful") || "[]") || "[]"); } catch (e) { return []; } }
 
 const Stars = ({ value, size = 16 }) => (
   <span className="rv-stars" style={{ fontSize: size }} role="img" aria-label={Number(value).toFixed(1) + " / 5"}>
@@ -44,6 +68,12 @@ const Stars = ({ value, size = 16 }) => (
     <span className="rv-sf" aria-hidden="true" style={{ width: Math.max(0, Math.min(5, value)) * 20 + "%" }}>★★★★★</span>
   </span>
 );
+
+function RvAvatar({ r }) {
+  const [bad, setBad] = useState(false);
+  if (r.photo && !bad) return <img className="rv-av rv-ph" src={r.photo} alt={r.name} width="48" height="48" loading="lazy" onError={() => setBad(true)} />;
+  return <span className="rv-av" style={{ background: rvColor(r.name) }} aria-hidden="true">{rvInitial(r.name)}</span>;
+}
 
 function ReviewItem({ r, lang, voted, onHelpful }) {
   const [more, setMore] = useState(false);
@@ -55,7 +85,7 @@ function ReviewItem({ r, lang, voted, onHelpful }) {
   return (
     <article className="rv-item">
       <div className="rv-top">
-        <span className="rv-av" style={{ background: rvColor(r.name) }} aria-hidden="true">{rvInitial(r.name)}</span>
+        <RvAvatar r={r} />
         <div className="rv-who"><b>{r.name}</b>{role ? <small>{role}</small> : null}</div>
       </div>
       <div className="rv-meta"><Stars value={rvRating(r)} size={15} />{r.at ? <span className="rv-ago">{rvAgo(r.at, lang)}</span> : null}</div>
@@ -76,7 +106,7 @@ function ReviewForm({ onClose, onDone }) {
   const { lang } = useLang();
   const L = (en, hi, ur) => [en, hi, ur][LANG_IDX[lang] ?? 0];
   const [name, setName] = useState(""), [place, setPlace] = useState(""), [text, setText] = useState("");
-  const [rate, setRate] = useState(0), [hov, setHov] = useState(0), [err, setErr] = useState("");
+  const [rate, setRate] = useState(0), [hov, setHov] = useState(0), [err, setErr] = useState(""), [photo, setPhoto] = useState(""), [pb, setPb] = useState(false);
   useEffect(() => {
     const k = (e) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", k);
@@ -84,17 +114,24 @@ function ReviewForm({ onClose, onDone }) {
     document.body.style.overflow = "hidden";
     return () => { document.removeEventListener("keydown", k); document.body.style.overflow = prev; };
   }, [onClose]);
+  const pickPhoto = (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    setPb(true); setErr("");
+    rvAvatar(f).then((u) => { setPhoto(u); setPb(false); }).catch(() => { setPb(false); setErr(L("Could not read this photo. Try a JPG or PNG under 10 MB.", "यह फ़ोटो नहीं खुल सकी। 10 MB से छोटी JPG या PNG आज़माएँ।", "یہ تصویر نہیں کھل سکی۔ 10 MB سے چھوٹی JPG یا PNG آزمائیں۔")); });
+  };
   const submit = (e) => {
     e.preventDefault();
     if (name.trim().length < 2) { setErr(L("Enter your name.", "अपना नाम डालें।", "اپنا نام درج کریں۔")); return; }
     if (!rate) { setErr(L("Tap the stars to give a rating.", "रेटिंग देने के लिए सितारों पर टैप करें।", "ریٹنگ دینے کے لیے ستاروں پر ٹیپ کریں۔")); return; }
     if (text.trim().length < 10) { setErr(L("Write at least 10 characters.", "कम से कम 10 अक्षर लिखें।", "کم از کم 10 حروف لکھیں۔")); return; }
-    let last = 0; try { last = Number(window.localStorage.getItem("pm_rv_last") || 0); } catch (x) { last = 0; }
+    let last = 0; try { last = Number(optGet("earthix_property_rv_last") || 0); } catch (x) { last = 0; }
     if (Date.now() - last < 60000) { setErr(L("Please wait a minute before posting another review.", "दूसरी समीक्षा डालने से पहले कृपया एक मिनट रुकें।", "دوسرا جائزہ ڈالنے سے پہلے براہِ کرم ایک منٹ رکیں۔")); return; }
     const d = getDb();
-    d.reviews = (d.reviews || SEED_REVIEWS.map((x) => ({ ...x }))).concat({ id: makeId("RV"), name: name.trim(), role: [place.trim()], text: [text.trim()], rating: rate, at: Date.now(), helpful: 0, visible: false, pending: true });
+    d.reviews = (d.reviews || SEED_REVIEWS.map((x) => ({ ...x }))).concat({ id: makeId("RV"), name: name.trim(), role: [place.trim()], text: [text.trim()], rating: rate, at: Date.now(), helpful: 0, visible: false, pending: true, ...(photo ? { photo } : {}) });
     saveDb(d);
-    try { window.localStorage.setItem("pm_rv_last", String(Date.now())); } catch (x) { /* memory only */ }
+    optSet("earthix_property_rv_last", String(Date.now()));
     window.dispatchEvent(new Event("pm-db"));
     onDone();
   };
@@ -103,9 +140,16 @@ function ReviewForm({ onClose, onDone }) {
     <div>
       <div className="rv-bg" onPointerDown={onClose} aria-hidden="true" />
       <form className="rv-modal" role="dialog" aria-modal="true" aria-label={L("Write a review", "समीक्षा लिखें", "جائزہ لکھیں")} onSubmit={submit} noValidate>
-        <div className="rv-mh"><b>{L("Write a review", "समीक्षा लिखें", "جائزہ لکھیں")}</b><button type="button" className="burger" style={{ width: 40, height: 40 }} aria-label={L("Close", "बंद करें", "بند کریں")} onClick={onClose}><Icon name="close" size={20} /></button></div>
+        <div className="rv-mh"><b>{L("Write a review", "समीक्षा लिखें", "جائزہ لکھیں")}</b><button type="button" className="xbtn" style={{ width: 40, height: 40 }} aria-label={L("Close", "बंद करें", "بند کریں")} onClick={onClose}><Icon name="close" size={20} /></button></div>
         <div className="rv-pick" role="radiogroup" aria-label={L("Your rating", "आपकी रेटिंग", "آپ کی ریٹنگ")} onMouseLeave={() => setHov(0)}>
           {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={rate === n} aria-label={n + " / 5"} className={shown >= n ? "on" : ""} onMouseEnter={() => setHov(n)} onClick={() => setRate(n)}>★</button>)}
+        </div>
+        <div className="rv-phw">
+          {photo ? <img className="rv-ph rv-phbig" src={photo} alt="" width="72" height="72" /> : <span className="rv-av rv-phbig rv-phempty" aria-hidden="true">{name.trim() ? rvInitial(name) : "+"}</span>}
+          <div className="rv-phb">
+            <label className="btn btn-outline" style={{ height: 40, padding: "0 16px", cursor: "pointer" }}>{pb ? L("Please wait…", "रुकिए…", "رکیے…") : photo ? L("Change photo", "फ़ोटो बदलें", "تصویر بدلیں") : L("Add your photo", "अपनी फ़ोटो जोड़ें", "اپنی تصویر لگائیں")}<input type="file" accept="image/*" hidden onChange={pickPhoto} /></label>
+            {photo ? <button type="button" className="rv-clear" style={{ margin: 0 }} onClick={() => setPhoto("")}>{L("Remove", "हटाएँ", "ہٹائیں")}</button> : <small>{L("Optional", "वैकल्पिक", "اختیاری")}</small>}
+          </div>
         </div>
         <label className="lbl" htmlFor="rv-name">{L("Your name", "आपका नाम", "آپ کا نام")}</label>
         <input id="rv-name" className="inp" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
@@ -124,7 +168,8 @@ function ReviewForm({ onClose, onDone }) {
 function Reviews() {
   const { lang, t } = useLang();
   const L = (en, hi, ur) => [en, hi, ur][LANG_IDX[lang] ?? 0];
-  const [sort, setSort] = useState("rel"), [star, setStar] = useState(0), [shown, setShown] = useState(4);
+  const [sort, setSort] = useState("rel"), [star, setStar] = useState(0), [pos, setPos] = useState({ s: true, e: false });
+  const row = useRef(null);
   const [form, setForm] = useState(false), [thanks, setThanks] = useState(false), [voted, setVoted] = useState(rvVoted), [, bump] = useState(0);
   const all = allReviews();
   const n = all.length;
@@ -137,6 +182,21 @@ function Reviews() {
   else if (sort === "hi") list.sort((a, b) => rvRating(b) - rvRating(a) || (b.helpful || 0) - (a.helpful || 0));
   else if (sort === "lo") list.sort((a, b) => rvRating(a) - rvRating(b));
   else list.sort((a, b) => (b.helpful || 0) - (a.helpful || 0));
+  const rtl = () => typeof document !== "undefined" && document.documentElement.dir === "rtl";
+  const measure = () => {
+    const el = row.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth - 2, x = Math.abs(el.scrollLeft);
+    setPos((p) => (p.s === (x <= 2) && p.e === (x >= max) ? p : { s: x <= 2, e: x >= max }));
+  };
+  const go = (d) => { const el = row.current; if (el) el.scrollBy({ left: d * (rtl() ? -1 : 1) * el.clientWidth * 0.85, behavior: "smooth" }); };
+  useEffect(() => {
+    const el = row.current;
+    if (el) el.scrollTo({ left: 0 });
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [star, sort, n]);
   const helpful = (id) => {
     if (voted.includes(id)) return;
     const d = getDb();
@@ -144,7 +204,7 @@ function Reviews() {
     saveDb(d);
     const v = voted.concat(id);
     setVoted(v);
-    try { window.localStorage.setItem("pm_helpful", JSON.stringify(v)); } catch (e) { /* memory only */ }
+    optSet("earthix_property_helpful", JSON.stringify(v));
     bump((x) => x + 1);
   };
   return (
@@ -159,7 +219,7 @@ function Reviews() {
           </div>
           <div className="rv-bars">
             {[5, 4, 3, 2, 1].map((k) => (
-              <button key={k} type="button" className={"rv-bar" + (star === k ? " on" : "")} aria-pressed={star === k} onClick={() => { setStar(star === k ? 0 : k); setShown(4); }}>
+              <button key={k} type="button" className={"rv-bar" + (star === k ? " on" : "")} aria-pressed={star === k} onClick={() => { setStar(star === k ? 0 : k); }}>
                 <span className="rv-k" dir="ltr">{k}</span>
                 <span className="rv-track"><span className="rv-fill" style={{ width: (n ? (counts[k] / n) * 100 : 0) + "%" }} /></span>
                 <span className="rv-c" dir="ltr">{counts[k]}</span>
@@ -175,10 +235,15 @@ function Reviews() {
         </div>
         {thanks && <div className="rv-thanks" role="status">{L("Thank you! Your review will appear after our team checks it.", "धन्यवाद! आपकी समीक्षा हमारी टीम की जाँच के बाद दिखेगी।", "شکریہ! آپ کا جائزہ ہماری ٹیم کی جانچ کے بعد دکھایا جائے گا۔")}</div>}
         {star > 0 && <button type="button" className="rv-clear" onClick={() => setStar(0)}>{"★ " + star + " · " + L("Clear filter", "फ़िल्टर हटाएँ", "فلٹر ہٹائیں")}</button>}
-        <div className="rv-list">
-          {list.slice(0, shown).map((r) => <ReviewItem key={r.id} r={r} lang={lang} voted={voted.includes(r.id)} onHelpful={helpful} />)}
-        </div>
-        {list.length > shown && <button type="button" className="btn btn-outline rv-moreb" onClick={() => setShown(shown + 6)}>{L("Show more reviews", "और समीक्षाएँ दिखाएँ", "مزید جائزے دکھائیں")}</button>}
+        {list.length > 0 && (
+          <div className="rv-car">
+            <button type="button" className="rv-nav rv-prev" aria-label={L("Previous reviews", "पिछली समीक्षाएँ", "پچھلے جائزے")} disabled={pos.s} onClick={() => go(-1)}>‹</button>
+            <div className="rv-row" ref={row} onScroll={measure} tabIndex={0} aria-label={L("Customer reviews, swipe sideways", "ग्राहक समीक्षाएँ, बगल में स्वाइप करें", "گاہکوں کے جائزے، سائیڈ میں سوائپ کریں")}>
+              {list.map((r) => <ReviewItem key={r.id} r={r} lang={lang} voted={voted.includes(r.id)} onHelpful={helpful} />)}
+            </div>
+            <button type="button" className="rv-nav rv-next" aria-label={L("Next reviews", "अगली समीक्षाएँ", "اگلے جائزے")} disabled={pos.e} onClick={() => go(1)}>›</button>
+          </div>
+        )}
         {!list.length && <div className="card" style={{ textAlign: "center" }}>{L("No reviews yet. Be the first to write one.", "अभी कोई समीक्षा नहीं। पहली समीक्षा आप लिखें।", "ابھی کوئی جائزہ نہیں۔ پہلا جائزہ آپ لکھیں۔")}</div>}
       </div>
       {form && <ReviewForm onClose={() => setForm(false)} onDone={() => { setForm(false); setThanks(true); }} />}
@@ -188,27 +253,29 @@ function Reviews() {
 
 
 function Newsletter({ toast }) {
-  const { t } = useLang();
-  const [email, setEmail] = useState(""), [ok, setOk] = useState(false), [err, setErr] = useState("");
+  const { t, lang } = useLang();
+  const [email, setEmail] = useState(""), [err, setErr] = useState("");
+  const cg = useConsentGate("news");
   const submit = (e) => {
     e.preventDefault();
-    if (!EMAIL_RE.test(email) || !ok) { setErr(!ok ? "Please accept the consent box." : "Enter a valid email."); return; }
+    if (!EMAIL_RE.test(email)) { setErr("Enter a valid email."); return; }
     const done = () => { setEmail(""); setErr(""); };
-    submitRemote("subscribe", { p_email: email }).then((res) => { if (!res.ok) { setErr(res.error); return; } toast(res.queued ? QUEUED_MSG : "Subscribed"); done(); });
+    cg.ask(() => {
+      submitRemote("subscribe", { p_email: email, consent: consentProof(lang) }).then((res) => { if (!res.ok) { setErr(res.error); return; } toast(res.queued ? QUEUED_MSG : "Subscribed"); done(); });
+    });
   };
   return (
     <Section id="sec-news">
-      <form onSubmit={submit} noValidate style={{ maxWidth: 420, margin: "0 auto", textAlign: "center" }}>
+      <form onSubmit={submit} noValidate onChange={cg.watch} style={{ maxWidth: 420, margin: "0 auto", textAlign: "center" }}>
         <span className="tile" style={{ width: 56, height: 56, borderRadius: 16, margin: "0 auto 16px" }}><Icon name="mail" size={26} /></span>
         <Heading id="news" /><p className="sub">{t("newsLine")}</p>
         <input id="news-email" className="inp" type="email" dir="ltr" placeholder={t("emailPh")} aria-label={tr("Email")} value={email} onChange={(e) => setEmail(e.target.value)} />
         {err && <div style={{ color: "var(--error)", fontSize: 12.8, textAlign: "start" }}>{err}</div>}
-        <button type="submit" className="btn" style={{ background: "var(--teal)", color: "#fff", height: 44, padding: "0 28px", marginTop: 12 }}>{t("subscribe")}</button>
+        {cg.on ? <div style={{ textAlign: "start" }}>{cg.render(false, email)}</div> : <button type="submit" className="btn" style={{ background: "var(--teal)", color: "#fff", height: 44, padding: "0 28px", marginTop: 12 }}>{t("subscribe")}</button>}
         <p style={{ fontSize: 14, color: "var(--muted)" }}>{t("noSpam")}</p>
-        <label style={{ fontSize: 13 }}><input id="news-consent" type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> {tr("I agree to receive updates.")}</label>
       </form>
     </Section>
   );
 }
 
-export { Newsletter, RV_COLORS, ReviewForm, ReviewItem, Reviews, Stars, rvAgo, rvColor, rvRating, rvVoted };
+export { Newsletter, RV_COLORS, RvAvatar, rvAvatar, ReviewForm, ReviewItem, Reviews, Stars, rvAgo, rvColor, rvRating, rvVoted };

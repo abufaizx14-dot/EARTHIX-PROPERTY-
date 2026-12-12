@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/seo";
 import { LOCALES } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
-const STATIC = ["", "/properties", "/rent", "/contact", "/sell", "/buy-request", "/tools", "/faq", "/about", "/how-it-works", "/categories", "/success-stories", "/legal"];
+const STATIC = ["", "/properties", "/rent", "/contact", "/sell", "/buy-request", "/tools", "/faq", "/about", "/how-it-works", "/safety", "/categories", "/success-stories", "/legal"];
 
 export default async function sitemap() {
   const alt = (path) => ({ languages: Object.fromEntries(LOCALES.map((l) => [l, SITE_URL + "/" + l + path])) });

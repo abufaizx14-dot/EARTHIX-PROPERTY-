@@ -1,0 +1,135 @@
+// Run: npm test   (uses Node's built-in test runner, nothing to install)
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { MOBILE_RE, EMAIL_RE, str, consentOf, cleanReport } from "../lib/validate.js";
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
+const walk = (d, out = []) => { for (const f of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { if (["node_modules", ".next", ".open-next"].includes(f.name)) continue; const p = d + "/" + f.name; f.isDirectory() ? walk(p, out) : out.push(p); } return out; };
+
+test("mobile numbers: Indian 10 digits starting 6-9", () => {
+  for (const ok of ["9876543210", "6000000000", "7999999999"]) assert.ok(MOBILE_RE.test(ok), ok);
+  for (const bad of ["5876543210", "987654321", "98765432100", "98765 43210", "abcdefghij", ""]) assert.ok(!MOBILE_RE.test(bad), bad);
+});
+test("email check", () => {
+  assert.ok(EMAIL_RE.test("a@b.com")); assert.ok(!EMAIL_RE.test("a@b")); assert.ok(!EMAIL_RE.test("a b@c.com"));
+});
+test("str trims and cuts", () => { assert.equal(str("  hi  ", 10), "hi"); assert.equal(str("abcdef", 3), "abc"); assert.equal(str(null, 5), ""); });
+
+test("DPDP: no consent, no save", () => {
+  assert.equal(consentOf({}), null);
+  assert.equal(consentOf({ consent: { accepted: false } }), null);
+  assert.equal(consentOf({ consent: { accepted: "true" } }), null);   // must be the real boolean
+  assert.equal(consentOf(null), null);
+});
+test("DPDP: consent proof keeps version, language and OUR clock", () => {
+  const fixed = () => new Date("2026-12-12T10:00:00Z");
+  const c = consentOf({ consent: { accepted: true, version: "2026-12-11<script>", lang: "xx", at: "1999-01-01" } }, fixed);
+  assert.equal(c.version, "2026-12-11script");   // junk characters removed
+  assert.equal(c.lang, "en");                     // unknown language falls back
+  assert.equal(c.at, "2026-12-12T10:00:00.000Z"); // browser time is ignored
+});
+test("error reports: path only, no query, no hash, nothing empty", () => {
+  assert.equal(cleanReport({}), null);
+  assert.equal(cleanReport("x"), null);
+  const r = cleanReport({ m: "boom", u: "/en/sell?name=Ramesh&mobile=9876543210#x", s: "stack", w: "page!!" });
+  assert.equal(r.u, "/en/sell"); assert.equal(r.w, "page"); assert.equal(r.m, "boom");
+  assert.equal(cleanReport({ m: "x", u: "javascript:alert(1)" }).u, "/");
+});
+
+test("PWA: manifest is valid and every icon exists with the stated size", () => {
+  const m = JSON.parse(read("public/manifest.webmanifest"));
+  for (const k of ["name", "short_name", "start_url", "display", "background_color", "theme_color", "icons"]) assert.ok(m[k], k);
+  assert.equal(m.display, "standalone");
+  assert.ok(m.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"));
+  for (const i of m.icons) {
+    const b = fs.readFileSync(path.join(root, "public", i.src));
+    assert.equal(b.readUInt32BE(16) + "x" + b.readUInt32BE(20), i.sizes, i.src);  // PNG width x height
+  }
+});
+test("PWA: service worker never touches API, admin or form posts", () => {
+  const sw = read("public/sw.js");
+  assert.match(sw, /method !== "GET"/); assert.match(sw, /\/api\//); assert.match(sw, /admin/);
+  assert.match(sw, /offline\.html/);
+});
+test("performance: logo stays small", () => { assert.ok(fs.statSync(path.join(root, "public/logo.webp")).size < 60000); });
+test("SEO: brand spellings are in the structured data and files exist", () => {
+  const seo = read("lib/seo.js");
+  for (const v of ["Earthix", "EarthixProperty", "Earthix Property"]) assert.ok(seo.includes('"' + v + '"'), v);
+  assert.ok(fs.existsSync(path.join(root, "public/og.jpg")));
+  assert.match(read("app/robots.js"), /sitemap/);
+});
+
+test("security: the service_role key is never read in browser code", () => {
+  for (const f of walk("components").concat(walk("lib/app"), ["app/globals.css"])) {
+    if (!/\.(jsx?|mjs)$/.test(f)) continue;
+    assert.ok(!/SERVICE_ROLE|service_role/.test(read(f)), f);
+  }
+});
+test("brand: the old name is gone from the source", () => {
+  for (const f of walk("components").concat(walk("lib"), walk("app"))) {
+    if (!/\.(jsx?|mjs)$/.test(f) || f === "lib/app/consent.js") continue;   // consent.js moves the old storage names across once, so it names them
+    const t = read(f).replace(/hello@propertymilan\.in/g, "");   // old e-mail kept only so saved settings can be upgraded
+    assert.ok(!/Property ?Milan|propertymilan|\bpm_(consent|lang|saved)/i.test(t), f);
+  }
+});
+test("DPDP: the consent tick is asked at the last step, not inside the forms' first step", () => {
+  for (const f of ["Sell", "BuyRequest", "Rent", "Enquiry", "Meeting"]) {
+    const t = read("components/forms/" + f + ".jsx");
+    assert.ok(t.includes("useConsentGate"), f);
+    assert.ok(!/<ConsentBox/.test(t), f + " still shows the box inside the form");
+  }
+});
+test("OTP: six boxes", () => { assert.match(read("lib/otp/index.js"), /OTP_LENGTH = 6/); assert.ok(read("components/pages/Account.jsx").includes("<OtpBoxes")); });
+
+// ---- Admin login lock: 3 tries -> 30 min -> 1 try -> 1 hour -> 1 try -> 24 hours -> 1 try -> 24 hours ----
+import { guardFresh, guardAttempt, guardStatus, guardWait } from "../lib/adminGuard.js";
+test("admin lock: exactly the rule asked for", () => {
+  const MIN = 60e3; let t = 1e12, st = guardFresh();
+  const bad = () => { st = guardAttempt(st, false, t); return guardStatus(st, t); };
+  assert.equal(guardStatus(st, t).triesLeft, 3);
+  assert.equal(bad().triesLeft, 2); assert.equal(bad().triesLeft, 1);
+  let s = bad(); assert.equal(s.lockedFor, 30 * 60);                       // 3rd wrong try -> 30 min
+  st = guardAttempt(st, true, t); assert.equal(guardStatus(st, t).lockedFor, 30 * 60);   // correct password while locked: still locked
+  t += 29 * MIN; assert.ok(guardStatus(st, t).lockedFor > 0);
+  t += 2 * MIN; assert.equal(guardStatus(st, t).lockedFor, 0); assert.equal(guardStatus(st, t).triesLeft, 1);   // 1 try after 30 min
+  s = bad(); assert.equal(s.lockedFor, 3600);                                // wrong -> 1 hour
+  t += 61 * MIN; assert.equal(guardStatus(st, t).triesLeft, 1);
+  s = bad(); assert.equal(s.lockedFor, 24 * 3600);                           // wrong -> 24 hours
+  t += 24 * 3600e3 + 1000; assert.equal(guardStatus(st, t).triesLeft, 1);
+  s = bad(); assert.equal(s.lockedFor, 24 * 3600);                           // and 24 hours again, every time
+});
+test("admin lock: a correct login clears the count", () => {
+  let st = guardFresh(); const t = 1e12;
+  st = guardAttempt(st, false, t); st = guardAttempt(st, false, t); st = guardAttempt(st, true, t);
+  assert.deepEqual(guardStatus(st, t), { lockedFor: 0, triesLeft: 3, stage: 0 });
+});
+test("admin lock: countdown text", () => { assert.equal(guardWait(1781), "29 min 41 s"); assert.equal(guardWait(86399), "23 h 59 min"); assert.equal(guardWait(9), "9 s"); });
+test("admin lock: database patch has the same numbers", () => {
+  const sql = read("supabase/patch-2026-12-12-admin-guard.sql");
+  assert.match(sql, /then 3 else 1/); assert.match(sql, /interval '30 minutes'/); assert.match(sql, /interval '1 hour'/); assert.match(sql, /interval '24 hours'/);
+  assert.match(sql, /hook_password_verification_attempt/);
+});
+test("admin login: the browser never calls the password endpoint itself", () => {
+  assert.ok(!/signInWithPassword/.test(read("lib/app/backend.js")));
+  assert.match(read("app/api/admin/login/route.js"), /admin_guard_status/);
+});
+
+test("close buttons: none uses the menu-button class (it is hidden on desktop)", () => {
+  for (const f of walk("components")) { if (!f.endsWith(".jsx")) continue; assert.ok(!/className="burger"[^>]*>\s*<Icon name="close"/.test(read(f)), f); }
+});
+test("login: no tick box, only a notice", () => { const t = read("components/pages/Account.jsx"); assert.ok(!t.includes('id="l-consent"')); assert.ok(t.includes("lg-note")); });
+
+test("round 25: image limit and one-page forms", async () => {
+  const fs = await import("node:fs");
+  const img = fs.readFileSync(new URL("../lib/app/image.js", import.meta.url), "utf8");
+  assert.match(img, /IMG_MAX_INPUT = 2 \* 1024 \* 1024/);
+  assert.match(img, /image\/webp/);
+  for (const f of ["Sell", "BuyRequest", "Rent"]) {
+    const s = fs.readFileSync(new URL("../components/forms/" + f + ".jsx", import.meta.url), "utf8");
+    assert.match(s, /<FormProgress /, f + " shows the progress pipeline");
+    assert.doesNotMatch(s, /step === 0|setStep\(/, f + " has no steps left");
+  }
+});

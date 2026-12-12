@@ -2,20 +2,21 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/core/lang";
 import { L3 } from "@/lib/app/content";
-import { DetailFields, FormShell, LocationPicker, SearchSelect, StepHead, missingDetails, scrollToError } from "@/components/forms/FormKit";
+import { DetailFields, FormShell, LocationPicker, SearchSelect, FormProgress, missingDetails, scrollToError } from "@/components/forms/FormKit";
 import { safeUrl } from "@/components/property/PropertyMedia";
 import { MOBILE_RE, acctEmail, cleanMobile, makeId } from "@/lib/app/helpers";
 import { getDb, saveDb } from "@/lib/app/store";
 import { REMOTE, rpc, submitRemote } from "@/lib/app/backend";
 import { QUEUED_MSG, reqPayload } from "@/lib/app/backend";
 import { scrollTopNow } from "@/lib/app/nav";
-import { CATEGORIES, UNITS, fmtINR, fmtNum, fromSqft, pricePerKatha, toSqft, waLink } from "@/lib/app/constants";
+import { CATEGORIES, LANG_IDX, UNITS, fmtINR, fmtNum, fromSqft, pricePerKatha, toSqft, waLink } from "@/lib/app/constants";
 import { PageHead } from "@/components/pages/PropertyPages";
 import { tr } from "@/lib/i18n";
 import { DOCS, DOC_NOTE, Err, Field, STAGES } from "@/components/forms/Meeting";
 import { waText } from "@/components/layout/Misc";
 import { WhatsAppIcon } from "@/components/core/media";
-import { ex, hint } from "@/components/forms/BuyRequest";
+import { useConsentGate } from "@/components/forms/ConsentBox";
+import { ex, hint, ContactStep, TwoStepNav, contactErrors } from "@/components/forms/BuyRequest";
 import { A } from "@/components/core/A";
 
 
@@ -109,43 +110,44 @@ function PhotoPicker({ photos, onChange }) {
 
 function SellPage({ settings, toast }) {
   const { lang, t } = useLang();
-  const [step, setStep] = useState(0);
-  const [f, setF] = useState({ category: "", details: {}, mapLink: "", mediaLink: "", photos: [], district: "", block: "", panchayat: "", village: "", area: "", unit: "Katha", price: "", name: "", mobile: "", notes: "", consent: false });
+  const L = (en, hi, ur) => [en, hi, ur][LANG_IDX[lang] ?? 0];
+  const step = 1;
+  const cg = useConsentGate("contact");
+  const [f, setF] = useState({ name: "", mobile: "", consent: false, category: "", photos: [], district: "", block: "", panchayat: "", village: "", area: "", unit: "Katha", price: "", notes: "" });
   const [err, setErr] = useState({});
   const [dup, setDup] = useState(false);
-  const firstRun = useRef(true);
   const [done, setDone] = useState(null);
   const [busy, setBusy] = useState(false);
   const up = (k) => (e) => { setDup(false); setF((s) => ({ ...s, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value })); };
   const validate = (s) => {
+    if (s === 0) return contactErrors(f, L);
     const er = {};
-    if (s === 0 && !f.category) er.category = "Choose a category.";
-    if (s === 1) { if (!f.district) er.district = "Choose a district."; if (!f.block) er.block = "Choose a block / anchal."; if (!f.panchayat.trim()) er.panchayat = "Choose or type the panchayat / halka."; if (!f.village.trim()) er.village = "Choose or type the village / mauja."; }
-    if (s === 2 && !(Number(f.area) > 0)) er.area = "Enter the area as a number above 0.";
-    if (s === 3) Object.assign(er, missingDetails("sell", f.category, f.details));
-    if (s === 4 && !(Number(f.price) > 0)) er.price = "Enter your expected price in rupees.";
-    if (s === 5) { if (f.mapLink.trim() && !safeUrl(f.mapLink)) er.mapLink = "Paste the full link starting with https://"; if (f.mediaLink.trim() && !safeUrl(f.mediaLink)) er.mediaLink = "Paste the full link starting with https://"; if (f.name.trim().length < 2) er.name = "Enter your name."; if (!MOBILE_RE.test(f.mobile)) er.mobile = "Enter a valid 10-digit mobile number."; if (!f.consent) er.consent = "Please accept to continue."; }
+    if (!f.category) er.category = L("Choose a category.", "श्रेणी चुनें।", "زمرہ منتخب کریں۔");
+    if (!f.district) er.district = L("Choose a district.", "ज़िला चुनें।", "ضلع منتخب کریں۔");
+    if (!f.block) er.block = L("Choose a block / anchal.", "प्रखंड / अंचल चुनें।", "بلاک / آنچل منتخب کریں۔");
+    if (!f.village.trim()) er.village = L("Choose or type the village / mauja.", "गाँव / मौज़ा चुनें या लिखें।", "گاؤں / موضع منتخب کریں یا لکھیں۔");
+    if (!(Number(f.area) > 0)) er.area = L("Enter the area as a number above 0.", "क्षेत्रफल 0 से ज़्यादा संख्या में लिखें।", "رقبہ 0 سے زیادہ عدد میں لکھیں۔");
+    if (!(Number(f.price) > 0)) er.price = L("Enter your expected price in rupees.", "रुपये में अपेक्षित कीमत लिखें।", "روپے میں متوقع قیمت لکھیں۔");
     return er;
   };
-  const next = () => { const er = validate(step); setErr(er); if (!Object.keys(er).length) setStep(step + 1); else setTimeout(scrollToError, 40); };
   const submit = (e) => {
     e.preventDefault();
-    const er = validate(5); setErr(er);
+    const er = { ...validate(0), ...validate(1) }; setErr(er);
     if (Object.keys(er).length) { setTimeout(scrollToError, 40); return; }
     const db = getDb();
-    const isDup = (db.requests || []).some((r) => r.mobile === f.mobile && r.category === f.category && r.block === f.block && (r.district || "") === f.district && (r.panchayat || "") === f.panchayat.trim() && (r.village || "") === f.village.trim());
+    const isDup = (db.requests || []).some((r) => r.mobile === f.mobile && r.category === f.category && r.block === f.block && (r.district || "") === f.district && (r.village || "") === f.village.trim());
     if (isDup && !dup) { setDup(true); return; }
-    const req = { id: makeId("REQ"), type: "sell", acct: acctEmail(), category: f.category, details: f.details, mapLink: f.mapLink.trim(), mediaLink: f.mediaLink.trim(), photos: f.photos.slice(0, SELL_PHOTO_MAX), district: f.district, block: f.block, panchayat: f.panchayat.trim(), village: f.village.trim(), locality: f.village.trim() || f.panchayat.trim(), area: Number(f.area), unit: f.unit, price: Number(f.price), name: f.name.trim(), mobile: f.mobile, notes: f.notes, status: 0, at: Date.now() };
+    const req = { id: makeId("REQ"), type: "sell", acct: acctEmail(), category: f.category, details: {}, mapLink: "", mediaLink: "", photos: f.photos.slice(0, SELL_PHOTO_MAX), district: f.district, block: f.block, panchayat: f.panchayat.trim(), village: f.village.trim(), locality: f.village.trim() || f.panchayat.trim(), area: Number(f.area), unit: f.unit, price: Number(f.price), name: f.name.trim(), mobile: f.mobile, notes: f.notes, status: 0, at: Date.now() };
     const finish = () => { db.requests = (db.requests || []).concat(req); if (!saveDb(db).ok) { toast(t("storageFull")); return; } setDone(req); };
-    setBusy(true);
-    submitRemote("submit_request", reqPayload(req)).then((res) => { setBusy(false); if (!res.ok) { toast(res.error); return; } finish(); if (res.queued) toast(QUEUED_MSG); });
+    cg.ask(() => {
+      setBusy(true);
+      submitRemote("submit_request", reqPayload(req)).then((res) => { setBusy(false); if (!res.ok) { toast(res.error); return; } finish(); if (res.queued) toast(QUEUED_MSG); });
+    });
   };
   useEffect(() => { if (done) scrollTopNow(); }, [done]);
-  const stepRef = useRef(true);
-  useEffect(() => { if (stepRef.current) { stepRef.current = false; return; } const el = document.getElementById("form-top"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }, [step]);
   const sq = toSqft(f.area, f.unit, settings.sqftPerKatha);
   const ppk = pricePerKatha(f.price, f.area, f.unit, settings.sqftPerKatha);
-  const isRent = f.category === "rental" || (f.details || {}).listFor === "For rent";
+  const isRent = f.category === "rental";
   if (done) {
     return (
       <div className="wrap" style={{ maxWidth: 560, paddingBottom: 48 }}>
@@ -164,20 +166,26 @@ function SellPage({ settings, toast }) {
       </div>
     );
   }
+  const prog = [[!!(f.name.trim().length >= 2), MOBILE_RE.test(f.mobile)], [!!f.category, !!f.district, !!f.block, !!f.village.trim(), Number(f.area) > 0, Number(f.price) > 0]];
   return (
-    <FormShell kind="sell" step={step}>
-      <form className="card formcard sell" onSubmit={submit} noValidate>
-        <StepHead kind="sell" step={step} />
-        {step === 0 && <SearchSelect id="s-cat" label={tr("Category")} value={f.category} options={CATEGORIES.map((c) => ({ v: c.slug, l: c.name[0] }))} error={err.category} onChange={(v) => { setDup(false); setF((x) => ({ ...x, category: v, details: x.category === v ? x.details : {} })); }} />}
-        {step === 1 && <LocationPicker value={f} errors={err} onChange={(patch) => { setDup(false); setF((x) => ({ ...x, ...patch })); }} />}
-        {step === 2 && <div><Field id="s-area" hint={hint("area")} label={tr("Area")} error={err.area}><input id="s-area" placeholder={ex("area")} className="inp" dir="ltr" inputMode="decimal" value={f.area} onChange={up("area")} /></Field><SearchSelect id="s-unit" label={tr("Unit")} value={f.unit} options={UNITS} onChange={(v) => { setDup(false); setF((x) => ({ ...x, unit: v })); }} />{sq ? <p className="cb" style={{ fontSize: 13 }} dir="ltr">= {fmtNum(sq, 0)} Sq ft ≈ {fmtNum(fromSqft(sq, "Katha", settings.sqftPerKatha), 2)} Katha</p> : null}<p style={{ fontSize: 12.5 }}>{t("unitNote")}</p></div>}
-        {step === 3 && <DetailFields kind="sell" category={f.category} value={f.details} errors={err} onChange={(dt) => { setDup(false); setF((x) => ({ ...x, details: dt })); }} />}
-        {step === 4 && <div><Field id="s-price" hint={hint("price")} label={isRent ? "Expected monthly rent (₹)" : "Expected price (₹)"} error={err.price}><input id="s-price" placeholder={ex("price")} className="inp" dir="ltr" inputMode="numeric" value={f.price} onChange={up("price")} /></Field>{ppk && !isRent ? <p className="cb" style={{ fontSize: 13 }}>≈ {fmtINR(Math.round(ppk))} {t("perKatha")}</p> : null}</div>}
-        {step === 5 && <div><Field id="s-name" label={tr("Your name")} error={err.name}><input id="s-name" placeholder={ex("name")} className="inp" autoComplete="name" value={f.name} onChange={up("name")} /></Field><Field id="s-mobile" hint={hint("mobile")} label={tr("Mobile number")} error={err.mobile}><input id="s-mobile" placeholder={ex("mobile")} className="inp" dir="ltr" inputMode="numeric" value={f.mobile} onChange={(e) => { setDup(false); setF((s) => ({ ...s, mobile: cleanMobile(e.target.value) })); }} /></Field><Field id="s-map" label={tr("Google Maps link of the exact place (optional)")} hint={tr("Open the place in Google Maps, tap Share and paste the link.")} error={err.mapLink}><input id="s-map" className="inp" dir="ltr" inputMode="url" placeholder="https://maps.app.goo.gl/..." value={f.mapLink} onChange={up("mapLink")} /></Field><PhotoPicker photos={f.photos} onChange={(arr) => { setDup(false); setF((x) => ({ ...x, photos: arr })); }} /><Field id="s-media" label={tr("Video link (optional)")} hint={tr("YouTube, Google Drive or any public link.")} error={err.mediaLink}><input id="s-media" className="inp" dir="ltr" inputMode="url" placeholder="https://..." value={f.mediaLink} onChange={up("mediaLink")} /></Field><Field id="s-notes" hint={hint("notes")} label={tr("Notes (optional)")}><textarea id="s-notes" placeholder={ex("notes")} className="inp" style={{ height: 80, padding: 12 }} value={f.notes} onChange={up("notes")} /></Field><label className="chk"><input id="s-consent" type="checkbox" checked={f.consent} onChange={up("consent")} /> {tr("I agree to be contacted privately.")}</label><Err m={err.consent} />{dup && <div className="err" role="alert">{tr("A similar request from this number already exists. Press Submit again to send it anyway.")}</div>}</div>}
-        <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
-          {step > 0 && <button key="back" type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => { setErr({}); setStep(step - 1); }}>{tr("Back")}</button>}
-          {step < 5 ? <button key="next" type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={next}>{tr("Next ›")}</button> : <button key="submit" type="submit" disabled={busy} className="btn btn-primary" style={{ flex: 1 }}>{tr("Submit")}</button>}
+    <FormShell kind="sell">
+      <form className="card formcard sell" onSubmit={submit} noValidate onChange={cg.watch}>
+        <FormProgress kind="sell" g={prog} />
+        <ContactStep pre="s" f={f} setF={setF} err={err} up={up} setDup={setDup} />
+        <div className="fsec"><h3 className="fsec-h"><b>2</b>{L("Property details", "प्रॉपर्टी की जानकारी", "پراپرٹی کی تفصیل")}</h3>
+          <SearchSelect id="s-cat" label={L("What are you selling?", "आप क्या बेच रहे हैं?", "آپ کیا بیچ رہے ہیں؟")} value={f.category} options={CATEGORIES.map((c) => ({ v: c.slug, l: c.name[LANG_IDX[lang] ?? 0] }))} error={err.category} onChange={(v) => { setDup(false); setF((x) => ({ ...x, category: v })); }} />
+          <p className="hint" style={{ marginTop: 8 }}>{L("Choose district and block, then type the village. We need the village to find the property.", "ज़िला और प्रखंड चुनें, फिर गाँव लिखें। प्रॉपर्टी ढूँढने के लिए गाँव ज़रूरी है।", "ضلع اور بلاک منتخب کریں، پھر گاؤں لکھیں۔ پراپرٹی ڈھونڈنے کے لیے گاؤں ضروری ہے۔")}</p>
+          <LocationPicker value={f} errors={err} onChange={(patch) => { setDup(false); setF((x) => ({ ...x, ...patch })); }} />
+          <Field id="s-area" hint={hint("area")} label={L("Area", "क्षेत्रफल", "رقبہ")} error={err.area}><input id="s-area" placeholder={ex("area")} className="inp" dir="ltr" inputMode="decimal" value={f.area} onChange={up("area")} /></Field>
+          <SearchSelect id="s-unit" label={L("Unit", "इकाई", "اکائی")} value={f.unit} options={UNITS} onChange={(v) => { setDup(false); setF((x) => ({ ...x, unit: v })); }} />
+          {sq ? <p className="cb" style={{ fontSize: 13 }} dir="ltr">= {fmtNum(sq, 0)} Sq ft · {fmtNum(fromSqft(sq, "Katha", settings.sqftPerKatha), 2)} Katha</p> : null}
+          <Field id="s-price" hint={hint("price")} label={isRent ? L("Expected monthly rent (₹)", "अपेक्षित मासिक किराया (₹)", "متوقع ماہانہ کرایہ (₹)") : L("Expected price (₹)", "अपेक्षित कीमत (₹)", "متوقع قیمت (₹)")} error={err.price}><input id="s-price" placeholder={ex("price")} className="inp" dir="ltr" inputMode="numeric" value={f.price} onChange={up("price")} /></Field>
+          {ppk && !isRent ? <p className="cb" style={{ fontSize: 13 }}>≈ {fmtINR(Math.round(ppk))} {t("perKatha")}</p> : null}
+          <PhotoPicker photos={f.photos} onChange={(arr) => { setDup(false); setF((x) => ({ ...x, photos: arr })); }} />
+          <Field id="s-notes" hint={hint("notes")} label={L("Anything else? (optional)", "और कुछ? (वैकल्पिक)", "کچھ اور؟ (اختیاری)")}><textarea id="s-notes" placeholder={ex("notes")} className="inp" style={{ height: 72, padding: 12 }} value={f.notes} onChange={up("notes")} /></Field>
+          {dup && <div className="err" role="alert">{L("A similar request from this number already exists. Press Submit again to send it anyway.", "इस नंबर से मिलता-जुलता अनुरोध पहले से है। फिर भी भेजना हो तो दोबारा Submit दबाएँ।", "اس نمبر سے ملتی جلتی درخواست پہلے سے موجود ہے۔ پھر بھی بھیجنی ہو تو دوبارہ Submit دبائیں۔")}</div>}
         </div>
+        {cg.on ? cg.render(busy, f.name.trim() + " · " + f.mobile) : <TwoStepNav busy={busy} submitLabel={L("Submit", "भेजें", "بھیجیں")} />}
       </form>
     </FormShell>
   );

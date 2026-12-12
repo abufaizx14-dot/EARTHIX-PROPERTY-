@@ -6,9 +6,10 @@ import { BRAND, CATEGORIES, IMG, LANG_IDX, waLink } from "@/lib/app/constants";
 import { Logo, PMLogo } from "@/components/core/Logo";
 import { L3 } from "@/lib/app/content";
 import { Icon, WhatsAppIcon } from "@/components/core/media";
-import { FooterMore } from "@/components/pages/MorePages";
 import { waText } from "@/components/layout/Misc";
 import { A } from "@/components/core/A";
+import { openConsent } from "@/lib/app/consent";
+import { FooterMap, SocialRow } from "@/components/layout/SocialMap";
 
 
 function CtaBand({ onBook }) {
@@ -60,26 +61,31 @@ function FooterSpinLogo() {
 
 function FooterInner({ settings }) {
   const { lang, t } = useLang();
-  const rows = [["mail", settings.email], ["phone", settings.phones.join(" · ")], ["pin", pick(settings.address, lang)], ["clock", pick(settings.hours, lang)]];
+  const company = [["Rent Property", "rent"], ["About", "about"], ["How It Works", "how-it-works"], ["Track My Request", "track"], ["Contact", "contact"], ["FAQ", "faq"]];
   return (
-    <footer style={{ background: "#fffaf3", borderTop: "1px solid var(--line)", padding: "40px 20px 96px" }}>
-      <div className="wrap" style={{ padding: 0 }}>
-        <Logo uid="f" /><p style={{ fontSize: 16 }}>{t("footTag")}</p>
-        <p style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.6 }}>{L3(lang,
-          BRAND[0] + " is a Saharsa property dealer helping families buy and sell farmland, plots, road-touch land, houses and shops in Simri Bakhtiyarpur, Sonbarsa, Mahishi, Kahara, Salkhua, Sour Bazar, Nauhatta, Patarghat, Banma Itahari, Sattar Kataiya and Saharsa town. Every listing is checked by our team, your details stay private, and our commission is told upfront.",
-          BRAND[1] + " सहरसा का प्रॉपर्टी डीलर है, जो सिमरी बख्तियारपुर, सोनबरसा, महिषी, कहरा, सलखुआ, सौर बाज़ार, नौहट्टा, पतरघट, बनमा इटहरी, सत्तर कटैया और सहरसा शहर में कृषि भूमि, प्लॉट, रोड-टच ज़मीन, घर और दुकान की खरीद-बिक्री में परिवारों की मदद करता है। हर लिस्टिंग हमारी टीम जाँचती है, आपकी जानकारी निजी रहती है और कमीशन पहले बताया जाता है।",
-          BRAND[2] + " سہرسا کا پراپرٹی ڈیلر ہے جو سمری بختیار پور، سونبرسا، مہشی، کہرا، سلکھوا، سور بازار، نوہٹا، پتر گھاٹ، بنما اٹہری، سترکٹیا اور سہرسا شہر میں زرعی زمین، پلاٹ، روڈ ٹچ زمین، گھر اور دکان کی خرید و فروخت میں خاندانوں کی مدد کرتا ہے۔ ہر لسٹنگ ہماری ٹیم جانچتی ہے، آپ کی معلومات نجی رہتی ہیں اور کمیشن پہلے بتایا جاتا ہے۔")}</p>
-        {rows.map(([ic, txt]) => <div key={ic} style={{ display: "flex", gap: 12, alignItems: "center", margin: "10px 0" }}><span className="tile" style={{ width: 36, height: 36, borderRadius: 10, background: "#FFEAD2" }}><Icon name={ic} size={18} /></span><span dir={ic === "phone" || ic === "mail" || ic === "globe" ? "ltr" : undefined}>{txt}</span></div>)}
-        <A href={settings.map} target="_blank" rel="noopener noreferrer" style={{ color: "var(--teal)", fontWeight: 600 }}>{tr("Get Directions")} ↗</A>
-        <div className="fcols">
-          <div><h4>{tr("PROPERTIES")}</h4>{CATEGORIES.slice(0, 6).map((c) => <A key={c.slug} href={"#/buy/" + c.slug}>{c.name[LANG_IDX[lang]]}</A>)}</div>
-          <div><h4>{tr("COMPANY")}</h4>{[["Rent Property", "rent"], ["About", "about"], ["How It Works", "how-it-works"], ["Tools", "tools"], ["Contact", "contact"], ["FAQ", "faq"], ["Admin", "admin"]].map(([n, h]) => <A key={h} href={"#/" + h}>{tr(n)}</A>)}</div>
+    <>
+    <FooterMap settings={settings} />
+    <footer className="pf">
+      <div className="wrap pf-in">
+        <div className="pf-brand"><Logo uid="f" /><p className="pf-tag">{t("footTag")}</p></div>
+        <div className="pf-rule" aria-hidden="true" />
+        <div className="pf-cols">
+          <nav aria-label={tr("PROPERTIES")}><h4>{tr("PROPERTIES")}</h4>{CATEGORIES.slice(0, 6).map((c) => <A key={c.slug} href={"#/buy/" + c.slug}>{c.name[LANG_IDX[lang]]}</A>)}</nav>
+          <nav aria-label={tr("COMPANY")}><h4>{tr("COMPANY")}</h4>{company.map(([n, h]) => <A key={h} href={"#/" + h}>{tr(n)}</A>)}</nav>
         </div>
-        <FooterMore settings={settings} />
-        <FooterSpinLogo />
-        <p style={{ textAlign: "center", fontSize: 13, color: "var(--muted)", borderTop: "1px solid var(--line)", paddingTop: 16 }}>© 2026 {BRAND[LANG_IDX[lang] ?? 0]}. {tr("All rights reserved.")}<br /><A href="#/legal?tab=terms" className="flink">{tr("Terms")}</A> | <A href="#/legal?tab=privacy" className="flink">{tr("Privacy")}</A> | <A href="#/legal?tab=cookies" className="flink">{tr("Cookies")}</A><br />{tr("Photos: Unsplash / Pexels")}</p>
+        <div className="pf-contact">
+          <span dir="ltr">{settings.phones.join(" · ")}</span>
+          <span dir="ltr">{settings.email}</span>
+          <span>{pick(settings.address, lang)}</span>
+          <A href={settings.map} target="_blank" rel="noopener noreferrer" className="pf-dir">{tr("Get Directions")} ↗</A>
+        </div>
+        <div className="pf-soc"><SocialRow settings={settings} /></div>
+        <p className="pf-copy">© 2026 {BRAND[LANG_IDX[lang] ?? 0]}. {tr("All rights reserved.")}<br />
+          <A href="#/legal?tab=terms">{tr("Terms")}</A><i>·</i><A href="#/legal?tab=privacy">{tr("Privacy")}</A><i>·</i><A href="#/legal?tab=cookies">{tr("Cookies")}</A><i>·</i><A href="#/legal?tab=rights">{L3(lang, "Your data rights", "आपके डेटा अधिकार", "آپ کے ڈیٹا کے حقوق")}</A><i>·</i><button type="button" className="pf-lnk" onClick={openConsent}>{L3(lang, "Privacy settings", "प्राइवेसी सेटिंग्स", "پرائیویسی سیٹنگز")}</button><i>·</i><A href="#/legal?tab=disclaimer">{tr("Disclaimer")}</A><i>·</i><A href="#/admin">{tr("Admin")}</A>
+        </p>
       </div>
     </footer>
+    </>
   );
 }
 

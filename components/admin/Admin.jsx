@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { REMOTE, adminPatch, loadAdminData, pushPublicChanges, sbAdminLogin, sbLogout } from "@/lib/app/backend";
 import { svc } from "@/components/home/Info";
 import { MOBILE_RE, cleanMobile, ymdLocal } from "@/lib/app/helpers";
-import { BLOCKS, BLOCKS_FILTER, BRAND, BRAND_DEFAULT, BRAND_TAG, BRAND_TAG_DEFAULT, CATEGORIES, LANGS, LANG_NAME, UNITS, WHATSAPP_NUMBER, catName, fmtINR, waLink } from "@/lib/app/constants";
+import { BLOCKS, BLOCKS_FILTER, BRAND, BRAND_DEFAULT, BRAND_TAG, BRAND_TAG_DEFAULT, CATEGORIES, LANGS, LANG_NAME, UNITS, WHATSAPP_NUMBER, catName, fmtINR, waLink, MAP_URL } from "@/lib/app/constants";
 import { DOCS, Err, Field, PURPOSES, STAGES } from "@/components/forms/Meeting";
 import { Icon, WhatsAppIcon } from "@/components/core/media";
 import { getDb, saveDb } from "@/lib/app/store";
@@ -16,10 +16,18 @@ import { PickBtn, detailKind, detailLines } from "@/components/forms/FormKit";
 import { MediaAdmin, hasExactMap, propVideos, realImages, safeUrl } from "@/components/property/PropertyMedia";
 import { AdminLocations } from "@/components/admin/AdminLocations";
 import { PROP_DESC } from "@/lib/app/content";
-import { rvRating } from "@/components/home/Reviews";
+import { RvAvatar, rvRating } from "@/components/home/Reviews";
 import { navigate } from "@/lib/app/nav";
+import { guardWait } from "@/lib/adminGuard";
 import { AdminRentListings } from "@/components/admin/AdminRent";
 import { A } from "@/components/core/A";
+import { PrivacyAdmin } from "@/components/admin/PrivacyAdmin";
+import { allProps, allReviews } from "@/lib/app/live";
+import { smartImage, kbText } from "@/lib/app/image";
+import { AdminDashboard } from "@/components/admin/AdminDashboard";
+import { ThemePicker } from "@/components/admin/ThemePicker";
+import { themeClean } from "@/lib/app/theme";
+import { HERO_DEFAULT, HERO_THEMES, heroList } from "@/components/home/HomeSections";
 
 
 
@@ -34,21 +42,48 @@ function toCsv(rows) {
   return [keys.join(",")].concat(rows.map((r) => keys.map((k) => csvCell(r[k])).join(","))).join("\n");
 }
 
+// ---------- OFFICE ADDRESS AND MAP: one place to change the address (3 languages) and the map pin, with a live map preview ----------
+function AddressPanel({ f, set }) {
+  const pin = f.mapPin.trim() || f.address.trim();
+  const [q, setQ] = useState(pin);
+  useEffect(() => { const h = setTimeout(() => setQ(pin), 600); return () => clearTimeout(h); }, [pin]);
+  const src = "https://maps.google.com/maps?q=" + encodeURIComponent(q || "Saharsa Bihar") + "&z=16&output=embed";
+  const link = /^https?:\/\//i.test(f.map.trim()) ? f.map.trim() : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(pin);
+  return (
+    <div className="adr">
+      <h4>Office address and map</h4>
+      <p>Shown in the footer, Contact page, meeting pop-up, WhatsApp messages and search results. Fill the English address; Hindi and Urdu use the English one when left empty.</p>
+      <Field id="st-address" label="Address (English)"><textarea id="st-address" className="inp" style={{ height: 76, padding: 12 }} value={f.address} onChange={set("address")} /></Field>
+      <Field id="st-addressHi" label="Address (Hindi)"><textarea id="st-addressHi" className="inp" style={{ height: 76, padding: 12 }} value={f.addressHi} onChange={set("addressHi")} /></Field>
+      <Field id="st-addressUr" label="Address (Urdu)"><textarea id="st-addressUr" className="inp" dir="rtl" style={{ height: 76, padding: 12 }} value={f.addressUr} onChange={set("addressUr")} /></Field>
+      <Field id="st-mapPin" label="Map pin" hint="A Plus Code (like MJQV+9V2 Kusmhi) or a place name that Google Maps understands. Empty = the English address is used."><input id="st-mapPin" className="inp" dir="ltr" value={f.mapPin} onChange={set("mapPin")} /></Field>
+      <Field id="st-map" label="Map link (optional)" hint="Paste a Google Maps share link only if you want Get Directions to open it instead of the pin."><input id="st-map" className="inp" dir="ltr" value={f.map} onChange={set("map")} placeholder="https://maps.app.goo.gl/..." /></Field>
+      <div className="adr-prev"><iframe title="Map preview" src={src} loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div>
+      <a className="btn btn-outline" href={link} target="_blank" rel="noopener noreferrer">Test in Google Maps ↗</a>
+    </div>
+  );
+}
+
 function SettingsForm({ settings, onSave }) {
-  const [f, setF] = useState({ whatsapp: settings.whatsapp, phones: settings.phones.join(", "), hours: settings.hours[0], hoursHi: settings.hours[1], hoursUr: settings.hours[2], address: settings.address[0], addressHi: settings.address[1], addressUr: settings.address[2], email: settings.email, map: settings.map, sqftPerKatha: settings.sqftPerKatha, commission: settings.commission, demoYoutubeUrl: settings.demoYoutubeUrl || "", facebook: settings.socials.facebook || "", instagram: settings.socials.instagram || "", youtube: settings.socials.youtube || "", sbEn: svc("badge", "en"), sbHi: svc("badge", "hi"), sbUr: svc("badge", "ur"), snEn: svc("note", "en"), snHi: svc("note", "hi"), snUr: svc("note", "ur") });
+  const [f, setF] = useState({ whatsapp: settings.whatsapp, phones: settings.phones.join(", "), hours: settings.hours[0], hoursHi: settings.hours[1], hoursUr: settings.hours[2], address: settings.address[0], addressHi: settings.address[1], addressUr: settings.address[2], email: settings.email, map: /maps\/search\/\?api=1&query=/.test(settings.map || "") ? "" : (settings.map || ""), mapPin: settings.mapPin || "", sqftPerKatha: settings.sqftPerKatha, commission: settings.commission, demoYoutubeUrl: settings.demoYoutubeUrl || "", facebook: settings.socials.facebook || "", instagram: settings.socials.instagram || "", youtube: settings.socials.youtube || "", x: settings.socials.x || "", linkedin: settings.socials.linkedin || "", telegram: settings.socials.telegram || "", theme: themeClean(settings.theme), sbEn: svc("badge", "en"), sbHi: svc("badge", "hi"), sbUr: svc("badge", "ur"), snEn: svc("note", "en"), snHi: svc("note", "hi"), snUr: svc("note", "ur") });
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   const save = (e) => {
     e.preventDefault();
     const phones = f.phones.split(",").map((x) => x.trim()).filter((x) => MOBILE_RE.test(x));
     if (!phones.length) { onSave(null, "Enter at least one valid 10-digit phone."); return; }
     if (!(Number(f.sqftPerKatha) > 0)) { onSave(null, "Sq ft per Katha must be above 0."); return; }
-    onSave({ whatsapp: f.whatsapp.replace(/\D/g, "") || WHATSAPP_NUMBER, phones, hours: [f.hours.trim(), f.hoursHi.trim() || f.hours.trim(), f.hoursUr.trim() || f.hours.trim()], address: [f.address.trim(), f.addressHi.trim() || f.address.trim(), f.addressUr.trim() || f.address.trim()], email: f.email, map: f.map, sqftPerKatha: Number(f.sqftPerKatha), commission: Number(f.commission), demoYoutubeUrl: f.demoYoutubeUrl, socials: { whatsapp: waLink(f.whatsapp.replace(/\D/g, "") || WHATSAPP_NUMBER), facebook: f.facebook, instagram: f.instagram, youtube: f.youtube }, service: { badge: [f.sbEn.trim(), f.sbHi.trim(), f.sbUr.trim()], note: [f.snEn.trim(), f.snHi.trim(), f.snUr.trim()] } });
+    const mapLink = f.map.trim();
+    if (mapLink && !/^https?:\/\//i.test(mapLink)) { onSave(null, "Map link must start with https://"); return; }
+    const pinText = f.mapPin.trim() || f.address.trim();
+    const mapOut = mapLink || (pinText ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(pinText) : MAP_URL);
+    onSave({ whatsapp: f.whatsapp.replace(/\D/g, "") || WHATSAPP_NUMBER, phones, hours: [f.hours.trim(), f.hoursHi.trim() || f.hours.trim(), f.hoursUr.trim() || f.hours.trim()], address: [f.address.trim(), f.addressHi.trim() || f.address.trim(), f.addressUr.trim() || f.address.trim()], email: f.email, map: mapOut, mapPin: f.mapPin.trim(), sqftPerKatha: Number(f.sqftPerKatha), commission: Number(f.commission), demoYoutubeUrl: f.demoYoutubeUrl, theme: themeClean(f.theme), socials: { whatsapp: waLink(f.whatsapp.replace(/\D/g, "") || WHATSAPP_NUMBER), facebook: f.facebook, instagram: f.instagram, youtube: f.youtube, x: f.x, linkedin: f.linkedin, telegram: f.telegram }, service: { badge: [f.sbEn.trim(), f.sbHi.trim(), f.sbUr.trim()], note: [f.snEn.trim(), f.snHi.trim(), f.snUr.trim()] } });
   };
   const F = (k, label, extra) => <Field id={"st-" + k} label={label}><input id={"st-" + k} className="inp" value={f[k]} onChange={set(k)} {...(extra || {})} /></Field>;
   return (
     <form className="card" onSubmit={save} noValidate>
-      {F("whatsapp", "WhatsApp number (with 91)", { dir: "ltr" })}{F("phones", "Phones (comma separated)", { dir: "ltr" })}{F("hours", "Hours (English)")}{F("hoursHi", "Hours (Hindi)")}{F("hoursUr", "Hours (Urdu)", { dir: "rtl" })}{F("address", "Address (English)")}{F("addressHi", "Address (Hindi)")}{F("addressUr", "Address (Urdu)", { dir: "rtl" })}{F("email", "Email", { dir: "ltr" })}{F("map", "Map link", { dir: "ltr" })}
-      {F("sqftPerKatha", "Sq ft per Katha (confirm with local amin)", { inputMode: "decimal", dir: "ltr" })}{F("commission", "Commission %", { inputMode: "decimal", dir: "ltr" })}{F("demoYoutubeUrl", "Demo YouTube URL", { dir: "ltr" })}{F("facebook", "Facebook URL", { dir: "ltr" })}{F("instagram", "Instagram URL", { dir: "ltr" })}{F("youtube", "YouTube URL", { dir: "ltr" })}
+      <ThemePicker value={f.theme} onChange={(th) => setF((s) => ({ ...s, theme: th }))} />
+      {F("whatsapp", "WhatsApp number (with 91)", { dir: "ltr" })}{F("phones", "Phones (comma separated)", { dir: "ltr" })}{F("hours", "Hours (English)")}{F("hoursHi", "Hours (Hindi)")}{F("hoursUr", "Hours (Urdu)", { dir: "rtl" })}<AddressPanel f={f} set={set} />{F("email", "Email", { dir: "ltr" })}
+      {F("sqftPerKatha", "Sq ft per Katha (confirm with local amin)", { inputMode: "decimal", dir: "ltr" })}{F("commission", "Commission %", { inputMode: "decimal", dir: "ltr" })}{F("demoYoutubeUrl", "Demo YouTube URL", { dir: "ltr" })}{F("facebook", "Facebook URL", { dir: "ltr" })}{F("instagram", "Instagram URL", { dir: "ltr" })}{F("youtube", "YouTube URL", { dir: "ltr" })}{F("x", "X (Twitter) URL", { dir: "ltr" })}{F("linkedin", "LinkedIn URL", { dir: "ltr" })}{F("telegram", "Telegram URL", { dir: "ltr" })}
       <h3 className="ct" style={{ marginBottom: 4 }}>Service area message</h3>
       <p className="hint">Shown on the Home hero, Areas We Serve, FAQ and footer. Change it when you open a new district or state.</p>
       {[["sbEn", "Short badge (English)", false], ["sbHi", "Short badge (Hindi)", false], ["sbUr", "Short badge (Urdu)", false], ["snEn", "Message (English)", true], ["snHi", "Message (Hindi)", true], ["snUr", "Message (Urdu)", true]].map(([k, l, long]) => <Field key={k} id={"st-" + k} label={l}>{long ? <textarea id={"st-" + k} className="inp" style={{ height: 96, padding: 12 }} maxLength={260} value={f[k]} onChange={set(k)} /> : <input id={"st-" + k} className="inp" maxLength={48} value={f[k]} onChange={set(k)} />}</Field>)}
@@ -69,7 +104,7 @@ function AdminCountUp({ to }) {
   return <>{v}</>;
 }
 
-const ADM_TAB_ICON = { ov: "layers", rq: "users", en: "mail", mt: "calendar", pr: "home", rv: "heart", br: "sparkle", fd: "shield", ct: "globe", lc: "pin", ms: "phone", st: "lock", bk: "arrow" };
+const ADM_TAB_ICON = { ov: "layers", rq: "users", en: "mail", mt: "calendar", pr: "home", rv: "heart", br: "sparkle", fd: "shield", ct: "globe", lc: "pin", ms: "phone", pv: "shield", st: "lock", bk: "arrow" };
 
 const stageCls = (n) => "st" + Math.min(5, Math.max(0, Number(n) || 0));
 
@@ -112,6 +147,14 @@ function AdminPage({ db, setDb, toast }) {
   const [m, setM] = useState(""), [pw, setPw] = useState(""), [otp, setOtp] = useState(""), [err, setErr] = useState("");
   const [bk, setBk] = useState("");
   const [em, setEm] = useState(""), [abusy, setAbusy] = useState(false);
+  const [lockUntil, setLockUntil] = useState(0), [nowT, setNowT] = useState(Date.now()), [info, setInfo] = useState("");
+  useEffect(() => {
+    if (!lockUntil) return undefined;
+    const id = setInterval(() => { const n = Date.now(); setNowT(n); if (n >= lockUntil) { setLockUntil(0); setInfo("Login is open again. You have 1 try."); } }, 1000);
+    return () => clearInterval(id);
+  }, [lockUntil]);
+  const lockLeft = lockUntil ? Math.max(0, Math.ceil((lockUntil - nowT) / 1000)) : 0;
+  const onEmail = () => { setErr(""); };   // the server keeps the count, so there is nothing to look up before Login is pressed
   const loaded = useRef(false);
   const isAdmin = !!(db.session && db.session.role === "admin");
   const commit = (fn) => {
@@ -128,19 +171,24 @@ function AdminPage({ db, setDb, toast }) {
   if (!isAdmin) {
     const login = (e) => {
       e.preventDefault();
-      if (REMOTE) {
-        setAbusy(true); setErr("");
-        sbAdminLogin(em.trim(), pw).then((u) => { setAbusy(false); commit((d) => { d.session = { role: "admin", email: (u && u.email) || em.trim(), at: Date.now() }; }); navigate("#/admin"); }).catch((er) => { setAbusy(false); setErr(er && er.message === "not_admin" ? "This account is not an admin." : "Wrong email or password."); });
-        return;
-      }
+      if (lockLeft || abusy) return;
+      if (!em.trim() || !pw) { setErr("Enter your admin email and password."); return; }
+      setAbusy(true); setErr(""); setInfo("");
+      sbAdminLogin(em.trim(), pw).then((u) => { setAbusy(false); commit((d) => { d.session = { role: "admin", email: (u && u.email) || em.trim(), at: Date.now() }; }); navigate("#/admin"); }).catch((er) => {
+        setAbusy(false); setPw("");
+        if (er && (er.code === "locked" || er.code === "rate_limit")) { const n = Date.now(); setNowT(n); setLockUntil(n + Math.max(1, er.retryAfter || 60) * 1000); }
+        else if (er && er.code === "invalid") setErr("Wrong email or password. " + (er.triesLeft === 1 ? "1 try left." : er.triesLeft + " tries left."));
+        else setErr("Could not reach the server. Check your internet and try again.");
+      });
     };
     return (
       <div className="wrap adm" style={{ maxWidth: 420, paddingBottom: 48 }}>
         <PageHead pill="Admin" plain="Admin " hl="login." />
-                  <form className="card adm-logincard" onSubmit={login} noValidate><div className="adm-lhead"><span className="tile adm-tile"><Icon name="lock" size={24} /></span><div><b>Admin sign in</b><small>Only for authorised staff</small></div></div>
-            <Field id="a-email" label="Admin email"><input id="a-email" className="inp" dir="ltr" type="email" autoComplete="username" value={em} onChange={(e) => setEm(e.target.value)} /></Field>
-            <Field id="a-pw" label="Password"><input id="a-pw" className="inp" dir="ltr" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
-            <Err m={err} /><button type="submit" disabled={abusy} className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>{abusy ? "Signing in…" : "Login"}</button>
+          <form className="card adm-logincard" onSubmit={login} noValidate><div className="adm-lhead"><span className="tile adm-tile"><Icon name="lock" size={24} /></span><div><b>Admin sign in</b><small>Email and password. Only for authorised staff</small></div></div>
+            {lockLeft ? <div className="adm-lock" role="alert" aria-live="polite"><b>Login locked</b><span>Too many wrong tries. Try again in</span><strong className="adm-lock-t">{guardWait(lockLeft)}</strong><small>This protects the admin account. After a lock you get 1 try; a wrong one makes the next lock longer (30 min, 1 hour, then 24 hours).</small></div> : (info ? <div className="adm-info" role="status">{info}</div> : null)}
+            <Field id="a-email" label="Admin email"><input id="a-email" className="inp" dir="ltr" type="email" autoComplete="username" disabled={!!lockLeft} value={em} onChange={(e) => { setEm(e.target.value); onEmail(e.target.value); }} /></Field>
+            <Field id="a-pw" label="Password"><input id="a-pw" className="inp" dir="ltr" type="password" autoComplete="current-password" disabled={!!lockLeft} value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+            <Err m={err} /><button type="submit" disabled={abusy || !!lockLeft} className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>{lockLeft ? "Locked · " + guardWait(lockLeft) : abusy ? "Signing in…" : "Login"}</button>
           </form>
       </div>
     );
@@ -160,7 +208,7 @@ function AdminPage({ db, setDb, toast }) {
     commit((d) => { d.enquiries = (d.enquiries || []).map((r) => (r.id === id ? { ...r, ...patch } : r)); });
     if (REMOTE) debounced("en:" + id, () => { const r = (getDb().enquiries || []).find((x) => x.id === id); if (r) adminPatch("enquiries", id, { status: Number(r.status) || 0 }).catch(() => toast("Could not update the server.")); });
   };
-  const exportJson = () => { const d = { ...getDb() }; delete d.session; const txt = JSON.stringify(d, null, 2); setBk(txt); try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "application/json" })); a.download = "propertymilan-backup.json"; a.click(); } catch (e) { /* copy from the box instead */ } };
+  const exportJson = () => { const d = { ...getDb() }; delete d.session; const txt = JSON.stringify(d, null, 2); setBk(txt); try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "application/json" })); a.download = "earthix-property-backup.json"; a.click(); } catch (e) { /* copy from the box instead */ } };
   const exportCsv = () => { const txt = toCsv(reqs); setBk(txt || "No requests yet."); try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv" })); a.download = "requests.csv"; a.click(); } catch (e) { /* copy from the box instead */ } };
   const importJson = () => { try { const nd = importBackup(bk); if (!saveDb(nd).ok) { toast(T.storageFull[0]); return; } setDb({ ...nd }); toast("Backup imported. Please login again."); } catch (e) { toast("Invalid backup file."); } };
   const logout = () => { sbLogout(); commit((d) => { d.session = null; }); };
@@ -177,51 +225,28 @@ function AdminPage({ db, setDb, toast }) {
     enqs.map((r) => ({ k: "Enquiry", ic: "mail", tab: "en", id: r.id, name: r.name, mobile: r.mobile, at: r.at || 0 })),
     mts.map((r) => ({ k: "Meeting", ic: "calendar", tab: "mt", id: r.id, name: r.name, mobile: r.mobile, at: r.at || 0 }))
   ).sort((a, b) => b.at - a.at).slice(0, 6);
-  const badge = { rq: newReqs, en: newEnqs };
-  const tabs = [["ov", "Overview"], ["rq", "Requests"], ["en", "Enquiries"], ["mt", "Meetings"], ["pr", "Properties"], ["rl", "Rent listings"], ["rv", "Reviews"], ["br", "Brand & Logo"], ["fd", "Founder"], ["ct", "Content"], ["lc", "Locations"], ["ms", "Messages"], ["st", "Settings"], ["bk", "Backup"]];
+  const badge = { rq: newReqs, en: newEnqs, pv: (db.privacyRequests || []).filter((x) => !x.status).length };
+  const tabs = [["ov", "Overview"], ["rq", "Requests"], ["en", "Enquiries"], ["mt", "Meetings"], ["pr", "Properties"], ["rl", "Rent listings"], ["rv", "Reviews"], ["br", "Brand & Logo"], ["fd", "Founder"], ["ct", "Content"], ["lc", "Locations"], ["ms", "Messages"], ["pv", "Privacy requests"], ["st", "Settings"], ["bk", "Backup"]];
+  const GROUPS = [["Overview", ["ov"]], ["Leads", ["rq", "en", "mt"]], ["Catalogue", ["pr", "rl", "rv", "lc"]], ["Website", ["br", "fd", "ct", "ms"]], ["System", ["pv", "st", "bk"]]];
+  const tabLabel = {}; tabs.forEach(([k, l]) => { tabLabel[k] = l; });
   const loc = (r) => [r.village, r.panchayat, r.block, r.district].filter(Boolean).join(", ") || r.block;
   const hello = (r, what) => "Hello " + r.name + ", this is " + BRAND[0] + " about your " + what + ".";
   return (
-    <div className="wrap adm" style={{ paddingBottom: 48 }}>
-      <div className="adm-hero">
-        <div className="adm-htop">
-          <span className="tile adm-tile"><Icon name="shield" size={24} /></span>
-          <div className="adm-htx">
-            <span className="adm-badge"><Icon name="sparkle" size={12} />Admin panel</span>
-            <h2>Welcome back, Admin</h2>
-            <p>{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
-          </div>
-          <button type="button" className="btn btn-outline adm-out" onClick={logout}>Logout</button>
-        </div>
-        <div className="adm-att-row">{[["New requests", newReqs, "rq"], ["New enquiries", newEnqs, "en"], ["Follow-ups due", dueFollow, "rq"], ["Duplicates", dupGroups, "rq"]].map(([l, n, t], k) => <button type="button" key={l} className={"adm-att" + (n ? " on" : "")} style={{ "--n": k }} onClick={() => setTab(t)}><b>{n}</b>{l}</button>)}</div>
-      </div>
-      <div className="adm-tabs" role="tablist" aria-label="Admin sections">{tabs.map(([k, l]) => <button key={k} type="button" role="tab" className="adm-tab" aria-pressed={tab === k} aria-selected={tab === k} onClick={() => setTab(k)}><Icon name={ADM_TAB_ICON[k]} size={16} />{l}{badge[k] ? <em>{badge[k]}</em> : null}</button>)}</div>
-      <div className="adm-body" key={tab}>
-      {tab === "ov" && <div>
-        <div className="adm-kpis">{[["Requests", reqs.length, "users", "rq"], ["Enquiries", enqs.length, "mail", "en"], ["Meetings", mts.length, "calendar", "mt"], ["Properties", propsAll.length, "home", "pr"], ["Messages", (db.messages || []).length, "phone", "ms"], ["Subscribers", (db.subscribers || []).length, "heart", "ms"]].map(([l, n, ic, t], k) => <button type="button" key={l} className="adm-kpi" style={{ "--n": k }} onClick={() => setTab(t)}><span className="tile adm-tile sm"><Icon name={ic} size={18} /></span><b><AdminCountUp to={n} /></b><span className="l">{l}</span></button>)}</div>
-        <div className="adm-panel">
-          <h3>Request pipeline</h3>
-          {reqs.length ? STAGES.map((s, k) => <div className={"adm-bar st" + k} key={s}><span>{s}</span><div className="adm-track"><i style={{ width: Math.max(stageN[k] ? 6 : 0, Math.round((stageN[k] / maxStage) * 100)) + "%", "--n": k }} /></div><b>{stageN[k]}</b></div>) : <p className="adm-note">No requests yet. They will appear here as stages.</p>}
-          {reqs.length > 0 && <div><div className="adm-split"><i className="buy" style={{ flex: buyN || 0.001 }} /><i className="sell" style={{ flex: sellN || 0.001 }} /></div><div className="adm-legend"><span><u className="buy" />Buy {buyN}</span><span><u className="sell" />Sell {sellN}</span></div></div>}
-        </div>
-        <div className="adm-panel">
-          <h3>Property listings</h3>
-          <div className="adm-facts">{[["Total", propsAll.length], ["Verified", propsAll.filter((p) => p.verified).length], ["Featured", propsAll.filter((p) => p.featured).length], ["Hidden", propsAll.filter((p) => p.visible === false).length]].map(([l, n]) => <span key={l}>{l}<b className="adm-num">{n}</b></span>)}</div>
-        </div>
-        <div className="adm-panel">
-          <h3>Recent activity</h3>
-          {recent.length ? <div className="adm-feed">{recent.map((x, k) => <button type="button" key={x.k + x.id} style={{ "--n": k }} onClick={() => setTab(x.tab)}><span className="adm-dot"><Icon name={x.ic} size={16} /></span><span className="adm-ftx"><b>{x.name || x.id}</b><small>{x.k} · <span dir="ltr">{x.id}</span></small></span><small className="adm-when">{fmtAt(x.at)}</small></button>)}</div> : <p className="adm-note">Nothing yet. New requests, enquiries and meetings will show up here.</p>}
-        </div>
-        <div className="adm-panel">
-          <h3>Quick actions</h3>
-          <div className="adm-quick">
-            <button type="button" className="btn btn-primary" onClick={() => setTab("pr")}>Add property</button>
-            <button type="button" className="btn btn-outline" onClick={() => setTab("rq")}>Review requests</button>
-            <button type="button" className="btn btn-outline" onClick={() => setTab("br")}>Edit brand</button>
-            <button type="button" className="btn btn-outline" onClick={() => setTab("bk")}>Backup data</button>
-          </div>
-        </div>
-      </div>}
+    <div className="wrap adm adm2" style={{ paddingBottom: 48 }}>
+      <div className="adm-shell">
+        <aside className="adm-side">
+          <div className="adm-brand"><span className="tile adm-tile sm"><Icon name="shield" size={20} /></span><div><b>Admin panel</b><small>{BRAND[0]}</small></div></div>
+          <nav className="adm-nav" role="tablist" aria-label="Admin sections">
+            {GROUPS.map(([g, keys]) => <div className="adm-grp" key={g}><span className="adm-gl">{g}</span>{keys.filter((k) => tabLabel[k]).map((k) => <button key={k} type="button" role="tab" className="adm-tab" aria-pressed={tab === k} aria-selected={tab === k} onClick={() => setTab(k)}><Icon name={ADM_TAB_ICON[k]} size={16} />{tabLabel[k]}{badge[k] ? <em>{badge[k]}</em> : null}</button>)}</div>)}
+          </nav>
+        </aside>
+        <div className="adm-main">
+          <header className="adm-top">
+            <div className="adm-ttx"><h1>{tabLabel[tab]}</h1><p>{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p></div>
+            <button type="button" className="btn btn-outline adm-out" onClick={logout}>Logout</button>
+          </header>
+          <div className="adm-body" key={tab}>
+      {tab === "ov" && <AdminDashboard db={db} reqs={reqs} enqs={enqs} mts={mts} propsAll={propsAll} newReqs={newReqs} newEnqs={newEnqs} dueFollow={dueFollow} dupGroups={dupGroups} todayYmd={todayYmd} recent={recent} setTab={setTab} />}
       {tab === "rq" && <AdmList items={reqs} icon="users" empty="No requests yet." statusOf={(r) => Number(r.status) || 0} haystack={(r) => [r.id, r.name, r.mobile, r.block, r.village, r.panchayat, catName(r.category, "en")].join(" ")} render={(r, i) => {
         const dup = dupCount[dupKey(r)] > 1, due = r.followUp && r.followUp <= todayYmd && (Number(r.status) || 0) < 5;
         return (
@@ -289,6 +314,7 @@ function AdminPage({ db, setDb, toast }) {
           <div className="adm-fields"><div className="full"><label className="lbl" htmlFor={"ms-" + r.id}>Status</label><PickBtn noSearch id={"ms-" + r.id} title="Status" value={String(r.status || 2)} onChange={(v) => setMt(r.id, { status: Number(v) })} options={STAGES.map((s, k) => ({ v: String(k), l: s }))} /></div></div>
         </div>
       )} />}
+      {tab === "pv" && <PrivacyAdmin db={db} setDb={setDb} toast={toast} />}
       {tab === "ms" && <div>
         {(db.messages || []).map((x, k) => <div className="adm-item" key={k} style={{ "--n": Math.min(k, 8) }}><div className="adm-ihead"><span className="adm-type buy"><Icon name="phone" size={14} />Message</span></div><div className="adm-who"><b>{x.name}</b><A dir="ltr" href={"tel:+91" + x.mobile}>{x.mobile}</A></div><p className="adm-det">{x.message}</p><AdmContact mobile={x.mobile} msg={hello(x, "message")} /></div>)}
         {(db.subscribers || []).length > 0 && <div className="adm-panel"><h3>Subscribers</h3><div className="adm-facts">{(db.subscribers || []).map((x, k) => <span key={"s" + k} dir="ltr"><Icon name="mail" size={14} />{x.email}</span>)}</div></div>}
@@ -303,6 +329,8 @@ function AdminPage({ db, setDb, toast }) {
       {tab === "ct" && <AdminContent settings={db.settings} onSave={(x, msg) => { if (!x) { toast(msg); return; } if (commit((d) => { d.settings = { ...d.settings, ...x }; })) toast("Content saved"); }} />}
       {tab === "st" && <SettingsForm settings={db.settings} onSave={(s, msg) => { if (!s) { toast(msg); return; } commit((d) => { d.settings = { ...d.settings, ...s }; }); toast("Settings saved"); }} />}
       {tab === "bk" && <div className="card"><div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button type="button" className="btn btn-outline" onClick={exportJson}>Export JSON</button><button type="button" className="btn btn-outline" onClick={exportCsv}>Export CSV</button><button type="button" className="btn btn-primary" onClick={importJson}>Import JSON</button></div><label className="lbl" htmlFor="bk-box">Backup data (paste here to import)</label><textarea id="bk-box" className="inp" dir="ltr" style={{ height: 200, padding: 12 }} value={bk} onChange={(e) => setBk(e.target.value)} /></div>}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -311,31 +339,9 @@ function AdminPage({ db, setDb, toast }) {
 const settings0 = (db) => db.settings;
 
 // ---------- LIVE DATA (admin edits show on the site) ----------
-function allProps() { return (getDb().properties || SEED_PROPERTIES).filter((p) => p.visible !== false); }
-
-function allReviews() { return (getDb().reviews || SEED_REVIEWS).filter((r) => r.visible !== false && !r.pending); }
 
 const blankProp = { id: "", category: "plots", block: BLOCKS[0], locality: "", area: "", unit: "Katha", price: "", verified: false, featured: false, listingType: "sale", title: "", titleHi: "", titleUr: "", desc: "", image: "", gallery: [], videos: [], mapUrl: "", lat: "", lng: "" };
 
-function compressImage(file) {
-  return new Promise((res, rej) => {
-    const fr = new FileReader();
-    fr.onerror = rej;
-    fr.onload = () => {
-      const im = new Image();
-      im.onerror = rej;
-      im.onload = () => {
-        const k = Math.min(1, 800 / Math.max(im.width, im.height));
-        const c = document.createElement("canvas");
-        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-        res(c.toDataURL("image/jpeg", 0.7));
-      };
-      im.src = fr.result;
-    };
-    fr.readAsDataURL(file);
-  });
-}
 
 function AdminProps({ db, commit, toast }) {
   const list = db.properties || SEED_PROPERTIES;
@@ -346,7 +352,8 @@ function AdminProps({ db, commit, toast }) {
   const upload = async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    try { const url = await compressImage(file); setF((s) => ({ ...s, image: url })); } catch (x) { toast("Could not read this image. Use an image URL instead."); }
+    e.target.value = "";
+    try { const r = await smartImage(file, { maxSide: 1280, target: 90 * 1024 }); setF((s) => ({ ...s, image: r.url })); toast("Photo saved: " + kbText(file.size) + " \u2192 " + kbText(r.bytes)); } catch (x) { toast(x && x.code === "toobig" ? "This photo is " + (file.size / 1048576).toFixed(1) + " MB. Maximum allowed is 2 MB." : "Could not read this image. Use an image URL instead."); }
   };
   const save = (e) => {
     e.preventDefault();
@@ -383,14 +390,14 @@ function AdminProps({ db, commit, toast }) {
         <label className="chk"><input id="ap-verified" type="checkbox" checked={f.verified} onChange={set("verified")} /> Admin-verified</label>
         <label className="chk"><input id="ap-featured" type="checkbox" checked={!!f.featured} onChange={set("featured")} /> Show in the top product strip (home page)</label>
         {I("image", "Image URL (or upload below)", { dir: "ltr", placeholder: "e.g. https://images.unsplash.com/photo-..." })}
-        <Field id="ap-file" label="Upload image (compressed to 800px)"><input id="ap-file" type="file" accept="image/*" onChange={upload} /></Field>
+        <Field id="ap-file" label="Upload image (max 2 MB, auto-compressed)"><input id="ap-file" type="file" accept="image/*" onChange={upload} /></Field>
         <MediaAdmin f={f} setF={setF} toast={toast} newImg={newImg} setNewImg={setNewImg} newVid={newVid} setNewVid={setNewVid} err={err} />
         <div style={{ display: "flex", gap: 10, marginTop: 14 }}><button type="submit" className="btn btn-primary" style={{ flex: 1 }}>Save property</button>{f.id && <button type="button" className="btn btn-outline" onClick={() => setF(blankProp)}>Cancel</button>}</div>
       </form>
       {list.map((p) => (
         <div className="card" key={p.id} style={{ marginBottom: 12, opacity: p.visible === false ? 0.55 : 1 }}>
           <b>{p.title[0]}</b><p className="cb">{catName(p.category, "en")} · {p.block} · {fmtINR(p.price)}{p.verified ? " · Verified" : ""}{p.visible === false ? " · Hidden" : ""}{realImages(p).length > 1 ? " · " + realImages(p).length + " photos" : ""}{propVideos(p).length ? " · " + propVideos(p).length + " video" : ""}{hasExactMap(p) ? " · map pin" : ""}</p>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button type="button" className="btn btn-outline" style={{ height: 40 }} onClick={() => edit(p)}>Edit</button><button type="button" className="btn btn-outline" style={{ height: 40 }} onClick={() => toggle(p.id)}>{p.visible === false ? "Show" : "Hide"}</button><button type="button" className="btn btn-outline" style={{ height: 40, ...(p.featured ? { background: "#FFF1E0", borderColor: "#E8741A", color: "#C2490A" } : {}) }} onClick={() => feat(p.id)}>{p.featured ? "★ In top strip" : "☆ Add to top strip"}</button><button type="button" className="btn btn-outline" style={{ height: 40, color: "var(--error)", borderColor: "var(--error)" }} onClick={() => del(p.id)}>Delete</button></div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button type="button" className="btn btn-outline" style={{ height: 40 }} onClick={() => edit(p)}>Edit</button><button type="button" className="btn btn-outline" style={{ height: 40 }} onClick={() => toggle(p.id)}>{p.visible === false ? "Show" : "Hide"}</button><button type="button" className="btn btn-outline" style={{ height: 40, ...(p.featured ? { background: "hsl(calc(var(--hue) + 8) calc(100% * var(--sat)) 93.9%)", borderColor: "hsl(calc(var(--hue) + 1) calc(81.7% * var(--sat)) calc(50.6% * var(--lum)))", color: "hsl(calc(var(--hue) - 4) calc(90.2% * var(--sat)) calc(40% * var(--lum)))" } : {}) }} onClick={() => feat(p.id)}>{p.featured ? "★ In top strip" : "☆ Add to top strip"}</button><button type="button" className="btn btn-outline" style={{ height: 40, color: "var(--error)", borderColor: "var(--error)" }} onClick={() => del(p.id)}>Delete</button></div>
         </div>
       ))}
     </div>
@@ -399,25 +406,8 @@ function AdminProps({ db, commit, toast }) {
 
 // ---------- ADMIN: BRAND (website name + logo) and FOUNDER (photo + message) ----------
 function compressImage2(file, max, mime) {
-  return new Promise((res, rej) => {
-    const fr = new FileReader();
-    fr.onerror = rej;
-    fr.onload = () => {
-      const im = new Image();
-      im.onerror = rej;
-      im.onload = () => {
-        const k = Math.min(1, max / Math.max(im.width, im.height));
-        const c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
-        const g = c.getContext("2d");
-        if (mime !== "image/png") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
-        g.drawImage(im, 0, 0, c.width, c.height);
-        res(c.toDataURL(mime || "image/jpeg", 0.82));
-      };
-      im.src = fr.result;
-    };
-    fr.readAsDataURL(file);
-  });
+  const png = mime === "image/png";
+  return smartImage(file, { maxSide: max || 1000, target: png ? 1e9 : 110 * 1024, mime: png ? "image/png" : "auto" }).then((r) => r.url);
 }
 
 function ImgPick({ id, label, hint, value, onChange, max, mime, round }) {
@@ -427,7 +417,7 @@ function ImgPick({ id, label, hint, value, onChange, max, mime, round }) {
     e.target.value = "";
     if (!file) return;
     setBusy(true); setMsg("");
-    compressImage2(file, max, mime).then((u) => { onChange(u); setBusy(false); }).catch(() => { setBusy(false); setMsg("Could not read this image. Try a JPG or PNG."); });
+    compressImage2(file, max, mime).then((u) => { onChange(u); setBusy(false); }).catch((x) => { setBusy(false); setMsg(x && x.code === "toobig" ? "Photo is above 2 MB. Please choose a smaller one." : "Could not read this image. Try a JPG or PNG."); });
   };
   const isData = value && value.indexOf("data:") === 0;
   return (
@@ -506,8 +496,102 @@ function AdminFounder({ settings, onSave }) {
 }
 
 
+const HERO_LINKS = ["#/buy", "#/sell", "#/rent", "#/book-meeting", "#/buy?verified=1", "#/categories", "#/how-it-works", "#/tools", "#/track", "#/success-stories", "#/contact"];
+const heroFix = (s) => ({ on: s.on !== false, icon: s.icon || "", theme: s.theme || "orange", img: s.img || "", title: [0, 1, 2].map((i) => (s.title && s.title[i]) || ""), sub: [0, 1, 2].map((i) => (s.sub && s.sub[i]) || ""), cta: [0, 1, 2].map((i) => (s.cta && s.cta[i]) || ""), href: s.href || "" });
+const heroBlank = () => heroFix({ icon: "✨", theme: "orange", href: "#/buy" });
+function HeroEditor({ slides, setSlides }) {
+  const set = (k, patch) => setSlides((a) => a.map((s, j) => (j === k ? { ...s, ...patch } : s)));
+  const setArr = (k, key, m, val) => setSlides((a) => a.map((s, j) => (j === k ? { ...s, [key]: s[key].map((x, q) => (q === m ? val : x)) } : s)));
+  const move = (k, d) => setSlides((a) => { const b = a.slice(), t = k + d; if (t < 0 || t >= b.length) return a; const x = b[k]; b[k] = b[t]; b[t] = x; return b; });
+  const del = (k) => { if (window.confirm("Delete slide " + (k + 1) + "?")) setSlides((a) => a.filter((_, j) => j !== k)); };
+  return (
+    <div className="hsl-list">
+      <datalist id="ac-hlinks">{HERO_LINKS.map((l) => <option key={l} value={l} />)}</datalist>
+      {slides.map((s, k) => {
+        const g = HERO_THEMES[s.theme] || HERO_THEMES.orange;
+        return (
+          <details className="hsl" key={k} open={slides.length === 1}>
+            <summary>
+              <span className="hsl-sw" style={{ background: s.img ? "#333" : "linear-gradient(135deg," + g[0] + "," + g[1] + ")" }}>{s.icon}</span>
+              <b>{k + 1}. {s.title[0] || (s.img ? "Photo slide" : "Untitled slide")}</b>
+              {!s.on && <em>hidden</em>}
+            </summary>
+            <div className="hsl-body">
+              <div className="hsl-tools">
+                <label className="chk"><input type="checkbox" checked={s.on} onChange={(e) => set(k, { on: e.target.checked })} /> Show on website</label>
+                <button type="button" className="btn btn-outline" style={{ height: 38 }} onClick={() => move(k, -1)} disabled={k === 0}>↑ Up</button>
+                <button type="button" className="btn btn-outline" style={{ height: 38 }} onClick={() => move(k, 1)} disabled={k === slides.length - 1}>↓ Down</button>
+                <button type="button" className="btn btn-outline" style={{ height: 38, color: "var(--error)" }} onClick={() => del(k)}>Delete</button>
+              </div>
+              <Field id={"ac-h-th" + k} label="Colour">
+                <select id={"ac-h-th" + k} className="inp" value={s.theme} onChange={(e) => set(k, { theme: e.target.value })}>{Object.keys(HERO_THEMES).map((t) => <option key={t} value={t}>{t}</option>)}</select>
+              </Field>
+              <Field id={"ac-h-ic" + k} label="Icon (one emoji, optional)"><input id={"ac-h-ic" + k} className="inp" maxLength={4} value={s.icon} onChange={(e) => set(k, { icon: e.target.value })} /></Field>
+              <ImgPick id={"ac-s" + k} label="Background photo (optional)" hint="Leave empty for the colour banner. A photo gets a dark overlay so the text stays readable." value={s.img} max={1100} onChange={(u) => set(k, { img: u })} />
+              {[["title", "Title"], ["sub", "Small text"], ["cta", "Button text"]].map(([key, lab]) => LANGS.map((l, m) => (
+                <Field key={key + l} id={"ac-h-" + key + k + l} label={lab + " (" + LANG_NAME[l] + ")"}><input id={"ac-h-" + key + k + l} className="inp" dir={l === "ur" ? "rtl" : "ltr"} value={s[key][m]} onChange={(e) => setArr(k, key, m, e.target.value)} /></Field>
+              )))}
+              <Field id={"ac-h-hr" + k} label="Button opens (page link)"><input id={"ac-h-hr" + k} className="inp" dir="ltr" list="ac-hlinks" placeholder="#/buy" value={s.href} onChange={(e) => set(k, { href: e.target.value.trim() })} /></Field>
+            </div>
+          </details>
+        );
+      })}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button type="button" className="btn btn-primary" style={{ height: 44 }} onClick={() => setSlides((a) => a.concat(heroBlank()))}>+ Add slide</button>
+        <button type="button" className="btn btn-outline" style={{ height: 44 }} onClick={() => { if (window.confirm("Replace all slides with the 8 original ones?")) setSlides(HERO_DEFAULT.map(heroFix)); }}>Reset to the 8 original slides</button>
+      </div>
+    </div>
+  );
+}
+function HeroCardEditor({ hc, setHc }) {
+  const items = hc.items;
+  const setItems = (fn) => setHc((h) => ({ ...h, items: fn(h.items) }));
+  const set = (k, patch) => setItems((a) => a.map((s, j) => (j === k ? { ...s, ...patch } : s)));
+  const move = (k, d) => setItems((a) => { const b = a.slice(), t2 = k + d; if (t2 < 0 || t2 >= b.length) return a; const x = b[k]; b[k] = b[t2]; b[t2] = x; return b; });
+  return (
+    <div className="hsl-list">
+      {items.map((s, k) => (
+        <details className="hsl" key={k} open={items.length === 1}>
+          <summary><span className="hsl-sw" style={{ background: "#333" }}>{s.type === "video" ? "▶" : "🖼"}</span><b>{k + 1}. {s.type === "video" ? "Video" : "Photo"}</b>{s.on === false && <em>hidden</em>}</summary>
+          <div className="hsl-body">
+            <div className="hsl-tools">
+              <label className="chk"><input type="checkbox" checked={s.on !== false} onChange={(e) => set(k, { on: e.target.checked })} /> Show on website</label>
+              <button type="button" className="btn btn-outline" style={{ height: 38 }} onClick={() => move(k, -1)} disabled={k === 0}>↑ Up</button>
+              <button type="button" className="btn btn-outline" style={{ height: 38 }} onClick={() => move(k, 1)} disabled={k === items.length - 1}>↓ Down</button>
+              <button type="button" className="btn btn-outline" style={{ height: 38, color: "var(--error)" }} onClick={() => setItems((a) => a.filter((_, j) => j !== k))}>Delete</button>
+            </div>
+            {s.type === "video"
+              ? <Field id={"ac-hcv" + k} label="Video link (direct .mp4 or .webm, https://)"><input id={"ac-hcv" + k} className="inp" dir="ltr" placeholder="https://…/clip.mp4" value={s.src} onChange={(e) => set(k, { src: e.target.value.trim() })} /></Field>
+              : <ImgPick id={"ac-hcp" + k} label="Photo" hint="Wide photos look best. It is resized automatically." value={s.src} max={1100} onChange={(u) => set(k, { src: u })} />}
+          </div>
+        </details>
+      ))}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button type="button" className="btn btn-primary" style={{ height: 44 }} disabled={items.length >= 8} onClick={() => setItems((a) => a.concat({ type: "image", src: "", on: true }))}>+ Add photo</button>
+        <button type="button" className="btn btn-outline" style={{ height: 44 }} disabled={items.length >= 8} onClick={() => setItems((a) => a.concat({ type: "video", src: "", on: true }))}>+ Add video</button>
+      </div>
+      <Field id="ac-hc-dim" label="Picture brightness (a darker layer keeps the text readable)">
+        <select id="ac-hc-dim" className="inp" value={hc.dim} onChange={(e) => setHc((h) => ({ ...h, dim: e.target.value }))}><option value="bright">Very bright (almost no dark layer)</option><option value="light">Bright</option><option value="medium">Medium</option><option value="dark">Dark</option></select>
+      </Field>
+      <Field id="ac-hc-h" label={"Card height: " + hc.h + "% of the screen"}>
+        <input id="ac-hc-h" type="range" min="30" max="80" step="5" value={hc.h} onChange={(e) => setHc((h) => ({ ...h, h: Number(e.target.value) }))} style={{ width: "100%" }} />
+      </Field>
+      <Field id="ac-hc-t" label="Headline size">
+        <select id="ac-hc-t" className="inp" value={hc.tsize} onChange={(e) => setHc((h) => ({ ...h, tsize: e.target.value }))}><option value="s">Small</option><option value="m">Normal</option><option value="l">Large</option></select>
+      </Field>
+      <Field id="ac-hc-m" label={"Meeting button size: " + hc.mbtn + "%"}>
+        <input id="ac-hc-m" type="range" min="70" max="120" step="5" value={hc.mbtn} onChange={(e) => setHc((h) => ({ ...h, mbtn: Number(e.target.value) }))} style={{ width: "100%" }} />
+      </Field>
+      <Field id="ac-hc-secs" label="Seconds each photo or video stays (when you add more than one)">
+        <input id="ac-hc-secs" className="inp" type="number" min="3" max="12" value={hc.secs} onChange={(e) => setHc((h) => ({ ...h, secs: e.target.value }))} />
+      </Field>
+      <p className="hint">Photos are stored in the site. Videos play from a link, because large video files cannot be stored in the browser: upload the clip to Supabase Storage, Cloudinary or similar and paste the direct .mp4 link. Keep each clip short (5 to 10 seconds, under 3 MB) so the home page stays fast. Videos play muted and loop. With nothing added, the card uses a default photo.</p>
+    </div>
+  );
+}
 function AdminContent({ settings, onSave }) {
-  const [slides, setSlides] = useState(() => [0, 1, 2, 3, 4].map((i) => (settings.heroSlides && settings.heroSlides[i]) || ""));
+  const [hc, setHc] = useState(() => { const r = settings.heroCard || {}; return { items: (Array.isArray(r.items) ? r.items : []).map((x) => ({ type: x.type === "video" ? "video" : "image", src: x.src || "", on: x.on !== false })), dim: r.dim || "light", secs: r.secs || 6, h: r.h || 50, mbtn: r.mbtn || 100, tsize: r.tsize || "m" }; });
+  const [slides, setSlides] = useState(() => heroList(settings.heroSlides).map(heroFix));
   const [cats, setCats] = useState(() => ({ ...(settings.catImages || {}) }));
   const flat = (l) => ((settings.shayari && settings.shayari[l]) || SHAYARI[l]).map((pr) => pr.join("\n")).join("\n");
   const [shay, setShay] = useState(() => ({ en: flat("en"), hi: flat("hi"), ur: flat("ur") }));
@@ -522,13 +606,21 @@ function AdminContent({ settings, onSave }) {
     }
     const dl = {};
     Object.keys(docs).forEach((k) => { dl[k] = docs[k].split("\n").map((x) => x.trim()).filter(Boolean); });
-    onSave({ heroSlides: slides, catImages: cats, shayari: sh, docLists: dl });
+    const hs = slides.filter((x) => x.img || x.title.some((y) => y.trim())).map((x) => ({ ...x, icon: x.icon.trim(), title: x.title.map((y) => y.trim()), sub: x.sub.map((y) => y.trim()), cta: x.cta.map((y) => y.trim()) }));
+    if (hs.some((x) => x.href && !/^(#\/|https?:\/\/)/.test(x.href))) { onSave(null, "A slide link must start with #/ (page) or https:// (website)."); return; }
+    const bad = hc.items.find((x) => x.src && (x.type === "video" ? !/^https:\/\//i.test(x.src) || !/\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(x.src) : false));
+    if (bad) { onSave(null, "A hero card video must be a direct https:// link ending in .mp4 or .webm."); return; }
+    const heroCard = { items: hc.items.filter((x) => x.src), dim: hc.dim, secs: Math.min(12, Math.max(3, Number(hc.secs) || 6)), h: hc.h, mbtn: hc.mbtn, tsize: hc.tsize };
+    onSave({ heroSlides: hs, heroCard, catImages: cats, shayari: sh, docLists: dl });
   };
   return (
     <form className="card" onSubmit={save} noValidate>
-      <h3 className="ct" style={{ marginTop: 0 }}>Hero slider photos (5 slides)</h3>
-      <p className="hint">Upload a photo from your phone or computer, or paste an image link. Photos are resized automatically. Press "Save content" at the end.</p>
-      {slides.map((v, i) => <ImgPick key={i} id={"ac-s" + i} label={"Slide " + (i + 1)} value={v} max={900} onChange={(u) => setSlides((a) => a.map((x, k) => (k === i ? u : x)))} />)}
+      <h3 className="ct" style={{ marginTop: 0 }}>Hero card background ({hc.items.length})</h3>
+      <p className="hint">The first card under the header holds the Buy, Sell and Rent buttons. Add photos or short videos here and they play behind the buttons. Press "Save content" at the end.</p>
+      <HeroCardEditor hc={hc} setHc={setHc} />
+      <h3 className="ct">Hero banner slides ({slides.length})</h3>
+      <p className="hint">These slides sit right under the header. Add as many as you like, change the order, hide or delete them. Photos are resized automatically. Press "Save content" at the end.</p>
+      <HeroEditor slides={slides} setSlides={setSlides} />
       <h3 className="ct">Category photos</h3>
       {CATEGORIES.map((c) => <ImgPick key={c.slug} id={"ac-c-" + c.slug} label={c.name[0]} value={cats[c.slug] || ""} max={600} onChange={(u) => setCats((o) => ({ ...o, [c.slug]: u }))} />)}
       <h3 className="ct">Shayari (6 lines per language)</h3>
@@ -542,14 +634,14 @@ function AdminContent({ settings, onSave }) {
 
 function AdminReviews({ db, commit, toast }) {
   const list = db.reviews || SEED_REVIEWS;
-  const [f, setF] = useState({ name: "", role: "", text: "", rating: 5 }), [err, setErr] = useState("");
+  const [f, setF] = useState({ name: "", role: "", text: "", rating: 5, photo: "" }), [err, setErr] = useState("");
   const [replyFor, setReplyFor] = useState(null), [rp, setRp] = useState(["", "", ""]);
   const add = (e) => {
     e.preventDefault();
     if (f.name.trim().length < 2 || f.role.trim().length < 2 || f.text.trim().length < 10) { setErr("Fill name, role and a review of at least 10 characters."); return; }
     setErr("");
-    commit((d) => { d.reviews = (d.reviews || SEED_REVIEWS.map((x) => ({ ...x }))).concat({ id: Date.now(), name: f.name.trim(), role: [f.role.trim()], text: [f.text.trim()], rating: Number(f.rating) || 5, at: Date.now(), helpful: 0, visible: true }); });
-    toast("Review added"); setF({ name: "", role: "", text: "", rating: 5 });
+    commit((d) => { d.reviews = (d.reviews || SEED_REVIEWS.map((x) => ({ ...x }))).concat({ id: Date.now(), name: f.name.trim(), role: [f.role.trim()], text: [f.text.trim()], rating: Number(f.rating) || 5, at: Date.now(), helpful: 0, visible: true, ...(f.photo ? { photo: f.photo } : {}) }); });
+    toast("Review added"); setF({ name: "", role: "", text: "", rating: 5, photo: "" });
   };
   const upd = (fn) => commit((d) => { d.reviews = fn(d.reviews || SEED_REVIEWS.map((x) => ({ ...x }))); });
   const patch = (id, p) => upd((a) => a.map((x) => (x.id === id ? { ...x, ...p } : x)));
@@ -561,6 +653,7 @@ function AdminReviews({ db, commit, toast }) {
       {pend > 0 && <div className="card" style={{ background: "#fff8e6", marginBottom: 12, padding: 14 }}><b>{pend} new review{pend > 1 ? "s" : ""} waiting for approval.</b> Tap Approve to show it on the website.</div>}
       <form className="card" onSubmit={add} noValidate style={{ marginBottom: 16 }}>
         <h3 className="ct" style={{ marginTop: 0 }}>Add review</h3>
+        <ImgPick id="ar-photo" label="Photo (optional)" hint="Shown as a round picture on the review card." value={f.photo} onChange={(u) => setF((s) => ({ ...s, photo: u }))} max={200} round />
         <Field id="ar-name" label="Name"><input id="ar-name" placeholder="e.g. Rahul Kumar" className="inp" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field id="ar-role" label="Role, place"><input id="ar-role" placeholder="e.g. Farmer, Salkhua" className="inp" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} /></Field>
         <Field id="ar-rate" label="Rating"><PickBtn id="ar-rate" noSearch title="Rating" value={String(f.rating)} onChange={(v) => setF({ ...f, rating: v })} options={[5, 4, 3, 2, 1].map((n) => ({ v: String(n), l: n + " ★" }))} /></Field>
@@ -569,6 +662,7 @@ function AdminReviews({ db, commit, toast }) {
       </form>
       {list.map((r) => (
         <div className="card" key={r.id} style={{ marginBottom: 12, opacity: r.visible === false && !r.pending ? 0.55 : 1 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}><RvAvatar r={r} />{r.photo ? <button type="button" className="rv-clear" style={{ margin: 0 }} onClick={() => patch(r.id, { photo: "" })}>Remove photo</button> : null}</div>
           <b>{r.name}</b> · {(r.role && r.role[0]) || ""} · <span style={{ color: "var(--gold)" }}>{"★".repeat(rvRating(r))}</span>{r.pending && <span className="mini" style={{ marginInlineStart: 8, background: "#fff1cf", color: "#7A4B00" }}>Pending</span>}
           <p className="cb">{r.text[0]}</p>
           {r.reply && <p className="cb" style={{ background: "var(--teal-soft)", borderRadius: 10, padding: 10 }}><b>Owner reply:</b> {r.reply[0]}</p>}
@@ -592,10 +686,5 @@ function AdminReviews({ db, commit, toast }) {
 }
 
 
-function OfflineBanner() {
-  const [on, setOn] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
-  useEffect(() => { const u = () => setOn(true), d = () => setOn(false); window.addEventListener("online", u); window.addEventListener("offline", d); return () => { window.removeEventListener("online", u); window.removeEventListener("offline", d); }; }, []);
-  return on ? null : <div className="offline" role="status">{tr("You are offline. Saved data still works; sending WhatsApp needs internet.")}</div>;
-}
 
-export { ADMIN, ADM_TAB_ICON, AdmContact, AdmEmpty, AdmList, AdminBrand, AdminContent, AdminCountUp, AdminFounder, AdminPage, AdminProps, AdminReviews, ImgPick, OfflineBanner, SettingsForm, allProps, allReviews, blankProp, compressImage, compressImage2, csvCell, fmtAt, settings0, stageCls, toCsv };
+export { ADMIN, ADM_TAB_ICON, AdmContact, AdmEmpty, AdmList, AdminBrand, AdminContent, AdminCountUp, AdminFounder, AdminPage, AdminProps, AdminReviews, ImgPick, SettingsForm, allProps, allReviews, blankProp, compressImage2, csvCell, fmtAt, settings0, stageCls, toCsv };

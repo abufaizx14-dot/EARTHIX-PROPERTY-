@@ -83,7 +83,7 @@ const FORM_META = {
   sell: {
     pill: ["Sell Request", "बिक्री अनुरोध", "فروخت کی درخواست"],
     plain: ["Sell your property ", "अपनी प्रॉपर्टी ", "اپنی پراپرٹی "], hl: ["privately.", "निजी तौर पर बेचिए।", "نجی طور پر بیچیں۔"],
-    sub: ["Six short steps, about 3 minutes. Nothing is published. Only our verified team sees your details.", "छह छोटे चरण, लगभग 3 मिनट। कुछ भी सार्वजनिक नहीं होता। आपका विवरण सिर्फ़ हमारी सत्यापित टीम देखती है।", "چھ مختصر مراحل، تقریباً 3 منٹ۔ کچھ بھی عوامی نہیں ہوتا۔ آپ کی تفصیلات صرف ہماری تصدیق شدہ ٹیم دیکھتی ہے۔"],
+    sub: ["One short page, about 2 minutes. Nothing is published. Only our verified team sees your details.", "एक ही छोटा पेज, लगभग 2 मिनट। कुछ भी सार्वजनिक नहीं होता। आपका विवरण सिर्फ़ हमारी सत्यापित टीम देखती है।", "ایک ہی مختصر صفحہ، تقریباً 2 منٹ۔ کچھ بھی عوامی نہیں ہوتا۔ آپ کی تفصیلات صرف ہماری تصدیق شدہ ٹیم دیکھتی ہے۔"],
     steps: [["Category", "श्रेणी", "زمرہ"], ["Location", "स्थान", "مقام"], ["Area", "क्षेत्रफल", "رقبہ"], ["Price", "कीमत", "قیمت"], ["Contact", "संपर्क", "رابطہ"]],
     titles: [["What are you selling?", "आप क्या बेच रहे हैं?", "آپ کیا بیچ رہے ہیں؟"], ["Where is the property?", "प्रॉपर्टी कहाँ है?", "پراپرٹی کہاں ہے؟"], ["How big is it?", "यह कितनी बड़ी है?", "یہ کتنی بڑی ہے؟"], ["What price do you expect?", "आप कितनी कीमत चाहते हैं?", "آپ کتنی قیمت چاہتے ہیں؟"], CONTACT_T],
     descs: [["Pick the type of property: Plot, Farmland, House, Shop and so on.", "प्रॉपर्टी का प्रकार चुनें: प्लॉट, कृषि भूमि, मकान, दुकान आदि।", "پراپرٹی کی قسم منتخب کریں: پلاٹ، زرعی زمین، مکان، دکان وغیرہ۔"], ["Choose District, then Block, then the Panchayat and Village. Example: Saharsa → Kahara.", "पहले ज़िला, फिर ब्लॉक, फिर पंचायत और गाँव चुनें। जैसे: सहरसा → कहारा।", "پہلے ضلع، پھر بلاک، پھر پنچایت اور گاؤں منتخب کریں۔ مثال: سہرسا ← کہارا۔"], ["Type the size and pick the unit. Example: 6 Katha, 4 Acre or 980 Sq ft.", "आकार लिखें और इकाई चुनें। जैसे: 6 कट्ठा, 4 एकड़ या 980 वर्ग फुट।", "رقبہ لکھیں اور اکائی منتخب کریں۔ مثال: 6 کٹھا، 4 ایکڑ یا 980 مربع فٹ۔"], ["Your expected price in rupees. Our commission is told in writing before any talk.", "रुपये में आपकी अपेक्षित कीमत। बातचीत से पहले हमारा कमीशन लिखित में बताया जाता है।", "روپے میں آپ کی متوقع قیمت۔ بات چیت سے پہلے ہمارا کمیشن تحریری بتایا جاتا ہے۔"], ["We call only on this number to fix a free meeting at our office.", "हम इसी नंबर पर कॉल करके हमारे कार्यालय में मुफ़्त मीटिंग तय करेंगे।", "ہم اسی نمبر پر کال کر کے اپنے دفتر میں مفت میٹنگ طے کریں گے۔"]],
@@ -99,12 +99,34 @@ const FORM_META = {
   rent: {
     pill: ["Rent Request", "किराया अनुरोध", "کرایہ درخواست"],
     plain: ["Give or take on rent, ", "किराये पर दें या लें, ", "کرائے پر دیں یا لیں، "], hl: ["privately.", "निजी तौर पर।", "نجی طور پر۔"],
-    sub: ["Owners and tenants both use this form. Six short steps, about 3 minutes. Nothing is published.", "मालिक और किरायेदार दोनों यही फ़ॉर्म भरते हैं। छह छोटे चरण, लगभग 3 मिनट। कुछ भी सार्वजनिक नहीं होता।", "مالک اور کرایہ دار دونوں یہی فارم بھرتے ہیں۔ چھ مختصر مراحل، تقریباً 3 منٹ۔ کچھ بھی عوامی نہیں ہوتا۔"],
+    sub: ["Owners and tenants both use this form. One short page, about 2 minutes. Nothing is published.", "मालिक और किरायेदार दोनों यही फ़ॉर्म भरते हैं। एक ही छोटा पेज, लगभग 2 मिनट। कुछ भी सार्वजनिक नहीं होता।", "مالک اور کرایہ دار دونوں یہی فارم بھرتے ہیں۔ ایک ہی مختصر صفحہ، تقریباً 2 منٹ۔ کچھ بھی عوامی نہیں ہوتا۔"],
     steps: [["Who & what", "कौन और क्या", "کون اور کیا"], ["Location", "स्थान", "مقام"], ["Rent", "किराया", "کرایہ"], ["Extras", "अन्य", "دیگر"], ["Contact", "संपर्क", "رابطہ"]],
     titles: [["Give or take on rent?", "किराये पर देना है या लेना?", "کرائے پر دینا ہے یا لینا؟"], ["Which area?", "कौन सा इलाका?", "کون سا علاقہ؟"], ["How much rent?", "कितना किराया?", "کتنا کرایہ؟"], ["Photos, move-in and notes", "फ़ोटो, रहने का समय और बातें", "تصاویر، منتقلی کا وقت اور باتیں"], CONTACT_T],
     descs: [["Tell us if you give or take a property on rent, and which type: house, flat, room, shop, hostel, office or godown.", "बताइए आप किराये पर दे रहे हैं या ले रहे हैं, और कौन सी प्रॉपर्टी: मकान, फ्लैट, कमरा, दुकान, हॉस्टल, ऑफ़िस या गोदाम।", "بتائیے آپ کرائے پر دے رہے ہیں یا لے رہے ہیں، اور کون سی پراپرٹی: مکان، فلیٹ، کمرہ، دکان، ہاسٹل، دفتر یا گودام۔"], ["Choose District, then Block, then the Panchayat and Village. Example: Saharsa → Kahara.", "पहले ज़िला, फिर ब्लॉक, फिर पंचायत और गाँव चुनें। जैसे: सहरसा → कहारा।", "پہلے ضلع، پھر بلاک، پھر پنچایت اور گاؤں منتخب کریں۔ مثال: سہرسا ← کہارا۔"], ["Monthly rent in rupees. Owners write the rent they expect, tenants the most they can pay.", "रुपये में मासिक किराया। मालिक अपेक्षित किराया लिखें, किरायेदार ज़्यादा से ज़्यादा जितना दे सकें।", "روپے میں ماہانہ کرایہ۔ مالک متوقع کرایہ لکھیں، کرایہ دار زیادہ سے زیادہ جتنا دے سکیں۔"], ["Owners: add photos and a map link. Tenants: tell us when you want to move in.", "मालिक: फ़ोटो और मैप लिंक जोड़ें। किरायेदार: बताइए कब रहने आना है।", "مالک: تصاویر اور میپ لنک شامل کریں۔ کرایہ دار: بتائیے کب منتقل ہونا ہے۔"], ["We call only on this number to talk about your rent request and fix a free meeting.", "हम इसी नंबर पर कॉल करके आपके किराया अनुरोध पर बात करेंगे और मुफ़्त मीटिंग तय करेंगे।", "ہم اسی نمبر پر کال کر کے آپ کی کرایہ درخواست پر بات کریں گے اور مفت میٹنگ طے کریں گے۔"]],
   },
 };
+
+// Two-step wording for the Buy, Sell and Rent forms (round 9). Overrides the older six-step text above.
+const TWO_STEPS = [["Your details", "आपकी जानकारी", "آپ کی تفصیل"]];
+const TWO_DESC0 = ["Only your name and mobile number. We call you on this number.", "सिर्फ़ आपका नाम और मोबाइल नंबर। हम इसी नंबर पर कॉल करेंगे।", "صرف آپ کا نام اور موبائل نمبر۔ ہم اسی نمبر پر کال کریں گے۔"];
+Object.assign(FORM_META.sell, {
+  sub: ["One quick page, about 1 minute. Nothing is published. We ask the rest when we call you.", "एक ही आसान पेज, करीब 1 मिनट। कुछ भी सार्वजनिक नहीं होता। बाकी बातें हम कॉल पर पूछेंगे।", "ایک ہی آسان صفحہ، تقریباً 1 منٹ۔ کچھ بھی عام نہیں ہوتا۔ باقی باتیں ہم کال پر پوچھیں گے۔"],
+  steps: TWO_STEPS.concat([["Property", "प्रॉपर्टी", "پراپرٹی"]]),
+  titles: [TWO_STEPS[0], ["Your property", "आपकी प्रॉपर्टी", "آپ کی پراپرٹی"]],
+  descs: [TWO_DESC0, ["Type, place, size and the price you expect. The rest we note in the office.", "प्रकार, जगह, आकार और अपेक्षित कीमत। बाकी बातें हम ऑफ़िस में लिख लेंगे।", "قسم، جگہ، رقبہ اور متوقع قیمت۔ باقی باتیں ہم دفتر میں لکھ لیں گے۔"]],
+});
+Object.assign(FORM_META.buy, {
+  sub: ["One quick page, about 1 minute. Tell us what you need and we find a match privately.", "एक ही आसान पेज, करीब 1 मिनट। बताइए आपको क्या चाहिए, हम निजी तौर पर मेल खाती प्रॉपर्टी ढूँढेंगे।", "ایک ہی آسان صفحہ، تقریباً 1 منٹ۔ بتائیے آپ کو کیا چاہیے، ہم نجی طور پر موزوں پراپرٹی ڈھونڈیں گے۔"],
+  steps: TWO_STEPS.concat([["Requirement", "ज़रूरत", "ضرورت"]]),
+  titles: [TWO_STEPS[0], ["What you need", "आपकी ज़रूरत", "آپ کی ضرورت"]],
+  descs: [TWO_DESC0, ["What you want, where, and your budget. The rest we discuss in the office.", "क्या चाहिए, कहाँ चाहिए और बजट। बाकी बातें ऑफ़िस में करेंगे।", "کیا چاہیے، کہاں چاہیے اور بجٹ۔ باقی باتیں دفتر میں کریں گے۔"]],
+});
+Object.assign(FORM_META.rent, {
+  sub: ["Owners and tenants both use this form. One quick page, about 1 minute. Nothing is published.", "मकान मालिक और किरायेदार दोनों यही फ़ॉर्म भरते हैं। एक ही आसान पेज, करीब 1 मिनट। कुछ भी सार्वजनिक नहीं होता।", "مالک اور کرایہ دار دونوں یہی فارم بھرتے ہیں۔ ایک ہی آسان صفحہ، تقریباً 1 منٹ۔ کچھ بھی عام نہیں ہوتا۔"],
+  steps: TWO_STEPS.concat([["Rent", "किराया", "کرایہ"]]),
+  titles: [TWO_STEPS[0], ["Rent details", "किराये की जानकारी", "کرائے کی تفصیل"]],
+  descs: [TWO_DESC0, ["Give or take, type of property, place and rent. The rest we note in the office.", "देना या लेना, प्रॉपर्टी का प्रकार, जगह और किराया। बाकी बातें ऑफ़िस में लिखेंगे।", "دینا یا لینا، پراپرٹی کی قسم، جگہ اور کرایہ۔ باقی باتیں دفتر میں لکھیں گے۔"]],
+});
 
 // ---------- CATEGORY-WISE DETAIL QUESTIONS (Sell: facts about the property · Buy: what the buyer prefers) ----------
 const YN = ["Yes", "No"];
@@ -351,7 +373,7 @@ const DETAIL_META = {
   buy: { title: ["Your preferences", "आपकी पसंद", "آپ کی پسند"], desc: ["Optional. Pick what matters to you and skip anything you are flexible about.", "वैकल्पिक। जो आपके लिए ज़रूरी है वही चुनें और जिसमें लचीले हों उसे छोड़ दें।", "اختیاری۔ جو آپ کے لیے اہم ہے وہی منتخب کریں اور جس میں لچک ہو اسے چھوڑ دیں۔"] },
 };
 
-["sell", "buy", "rent"].forEach((k) => { const m = FORM_META[k]; m.steps.splice(3, 0, DETAIL_META.step); m.titles.splice(3, 0, DETAIL_META[k].title); m.descs.splice(3, 0, DETAIL_META[k].desc); });
+// (round 9: the extra "details" step is no longer added; the forms have two steps)
 
 
 const FORM_CHIPS = [["100% private", "100% निजी", "100% نجی", "lock"], ["Free first meeting", "पहली मीटिंग मुफ़्त", "پہلی میٹنگ مفت", "calendar"], ["Commission told upfront", "कमीशन पहले बताया जाता है", "کمیشن پہلے بتایا جاتا ہے", "rupee"]];
@@ -370,9 +392,6 @@ function FormShell({ kind, step, children }) {
         <p className="sub" style={{ maxWidth: 480 }}>{m.sub[i]}</p>
         <div className="fchips">{FORM_CHIPS.map((c) => <span key={c[0]} className="fchip"><Icon name={c[3]} size={16} />{c[i]}</span>)}</div>
       </div>
-      <ol className={"stepper " + kind} aria-label="Steps">
-        {m.steps.map((s, k) => <li key={k} className={k === step ? "cur" : k < step ? "done" : ""} aria-current={k === step ? "step" : undefined}><b>{k < step ? "✓" : k + 1}</b><span>{s[i]}</span></li>)}
-      </ol>
       <div id="form-top" />
       {children}
       <div className="nextbox">
@@ -382,6 +401,30 @@ function FormShell({ kind, step, children }) {
     </div>
   );
 }
+
+// ---------- LUXURY PROGRESS PIPELINE: shows how much of the one-page form is filled ----------
+function FormProgress({ kind, g }) {
+  const { lang } = useLang();
+  const i = LANG_IDX[lang] ?? 0;
+  const tot = g[0].length + g[1].length;
+  const got = g[0].filter(Boolean).length + g[1].filter(Boolean).length;
+  const pct = Math.round((got / tot) * 100);
+  const d0 = g[0].every(Boolean), d1 = g[1].every(Boolean);
+  const nodes = [
+    { l: ["Your details", "आपकी जानकारी", "آپ کی تفصیل"], on: d0, cur: !d0 },
+    { l: ["Property", "प्रॉपर्टी", "پراپرٹی"], on: d1, cur: d0 && !d1 },
+    { l: ["Ready", "तैयार", "تیار"], on: d0 && d1, cur: false },
+  ];
+  const sub = pct === 100 ? ["All set. Press send below.", "सब तैयार। नीचे भेजें दबाएँ।", "سب تیار۔ نیچے بھیجیں دبائیں۔"] : [got + " of " + tot + " done", got + " / " + tot + " पूरा", got + " / " + tot + " مکمل"];
+  return (
+    <div className={"fprog " + kind + (pct === 100 ? " full" : "")} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={["Form progress", "फ़ॉर्म की प्रगति", "فارم کی پیش رفت"][i]}>
+      <div className="fprog-top"><span className="fprog-sub">{sub[i]}</span><span className="fprog-pct"><b>{pct}</b>%</span></div>
+      <div className="fprog-track"><i style={{ width: pct + "%" }} /></div>
+      <ol className="fprog-nodes">{nodes.map((n, k) => <li key={k} className={n.on ? "on" : n.cur ? "cur" : ""}><b>{n.on ? "✓" : k + 1}</b><span>{n.l[i]}</span></li>)}</ol>
+    </div>
+  );
+}
+
 
 function StepHead({ kind, step }) {
   const { lang } = useLang();
@@ -417,7 +460,7 @@ function PickerSheet({ title, options, value, onPick, onClose, emptyText, search
     <div>
       <div className="sheet-bg" onPointerDown={onClose} aria-hidden="true" />
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="sheet-head"><b>{title}</b><button type="button" className="burger" style={{ width: 40, height: 40 }} aria-label={tr("Close")} onClick={onClose}><Icon name="close" size={20} /></button></div>
+        <div className="sheet-head"><b>{title}</b><button type="button" className="xbtn" style={{ width: 40, height: 40 }} aria-label={tr("Close")} onClick={onClose}><Icon name="close" size={20} /></button></div>
         {showSearch && <input ref={inputRef} className="inp" type="search" autoComplete="off" placeholder={searchPh} aria-label={searchPh} value={q} onChange={(e) => setQ(e.target.value)} />}
         <div className="sheet-list" role="listbox">
           {items.length ? items.map((o) => <button key={o.v === "" ? "__all" : o.v} type="button" role="option" aria-selected={o.v === value} className={"sheet-opt" + (o.v === value ? " sel" : "")} onClick={() => onPick(o.v)}><span className="radio" aria-hidden="true"><i /></span><span className="otxt">{o.l}</span></button>) : <div className="sheet-empty">{emptyText}</div>}
@@ -544,4 +587,4 @@ function RequirementSection() {
   );
 }
 
-export { BUY_SET, CONTACT_T, DETAIL_META, DetailFields, FACING, FIELDS, FORM_CHIPS, FORM_META, FormShell, LAND_PAPERS, LEGAL_KEYS, LOCATION_DATA, LOCATION_RAW, LocationPicker, NEXT_STEPS, PickBtn, PickerHost, PickerSheet, RENTIN_SET, RENTOUT_SET, RequirementSection, SELL_SET, SearchSelect, StepHead, YN, detailKeys, detailKind, detailLines, fd, getLocations, missingDetails, openPicker, scrollToError, warmFonts };
+export { FormProgress, BUY_SET, CONTACT_T, DETAIL_META, DetailFields, FACING, FIELDS, FORM_CHIPS, FORM_META, FormShell, LAND_PAPERS, LEGAL_KEYS, LOCATION_DATA, LOCATION_RAW, LocationPicker, NEXT_STEPS, PickBtn, PickerHost, PickerSheet, RENTIN_SET, RENTOUT_SET, RequirementSection, SELL_SET, SearchSelect, StepHead, YN, detailKeys, detailKind, detailLines, fd, getLocations, missingDetails, openPicker, scrollToError, warmFonts };

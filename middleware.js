@@ -39,4 +39,4 @@ export async function middleware(request) {
   return res;
 }
 
-export const config = { matcher: ["/((?!api|_next/static|_next/image|favicon.ico|logo.webp|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)"] };
+export const config = { matcher: ["/((?!api|_next/static|_next/image|favicon.ico|logo.webp|robots.txt|sitemap.xml|sw.js|llms.txt|og.jpg|manifest.webmanifest|offline.html|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)"] };

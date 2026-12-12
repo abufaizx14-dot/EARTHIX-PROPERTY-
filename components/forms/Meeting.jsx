@@ -10,9 +10,11 @@ import { REMOTE, submitRemote } from "@/lib/app/backend";
 import { QUEUED_MSG } from "@/lib/app/backend";
 import { Icon, WhatsAppIcon } from "@/components/core/media";
 import { waText } from "@/components/layout/Misc";
-import { ex, hint } from "@/components/forms/BuyRequest";
+import { ex, hint } from "@/components/forms/hints";
 import { Turnstile } from "@/components/core/Turnstile";
 import { A } from "@/components/core/A";
+import { useConsentGate } from "@/components/forms/ConsentBox";
+import { consentProof } from "@/lib/app/consent";
 
 
 
@@ -92,6 +94,7 @@ function MeetingModalInner({ settings, toast }) {
   const [f, setF] = useState(() => blank("buy"));
   const [err, setErr] = useState({});
   const [done, setDone] = useState(null);
+  const cg = useConsentGate("meeting");
   const [busy, setBusy] = useState(false);
   const [cap, setCap] = useState(""); // Cloudflare Turnstile token
   const [view, setView] = useState(() => { const d = parseYmd(nextWorkingDay()); return { y: d.getFullYear(), m: d.getMonth() }; });
@@ -108,7 +111,7 @@ function MeetingModalInner({ settings, toast }) {
   useEffect(() => {
     const on = (e) => {
       const d0 = nextWorkingDay(); const d = parseYmd(d0);
-      setF(blank(e.detail || "buy")); setErr({}); setDone(null); setCap("");
+      cg.cancel(); setF(blank(e.detail || "buy")); setErr({}); setDone(null); setCap("");
       setView({ y: d.getFullYear(), m: d.getMonth() });
       setPart(0); setOpen(true);
     };
@@ -148,7 +151,6 @@ function MeetingModalInner({ settings, toast }) {
       else if (st === "booked") er.slot = "This slot is full. Choose another.";
     }
     if (!cap) er.ans = "Please complete the security check.";
-    if (!f.consent) er.consent = "Please accept to continue.";
     const db = getDb(); const nowMs = Date.now();
     const recent = (db.rate || []).filter((x) => nowMs - x < 600000);
     if (!Object.keys(er).length && recent.length >= 5) er.form = "Too many bookings. Try again in 10 minutes.";
@@ -157,11 +159,13 @@ function MeetingModalInner({ settings, toast }) {
     if (Object.keys(er).length) { setCap(""); scrollErr(); return; }
     const m = { id: makeId("MTG"), acct: acctEmail(), purpose: f.purpose, name: f.name.trim(), mobile: f.mobile, email: f.email, date: f.date, slot: f.slot, bringLater: f.later, status: 2, at: nowMs };
     const finish = () => { db.meetings = (db.meetings || []).concat(m); db.rate = recent.concat(nowMs); if (!saveDb(db).ok) { toast(t("storageFull")); return; } setDone(m); };
-    setBusy(true);
-    submitRemote("book_meeting", { id: m.id, purpose: m.purpose, name: m.name, mobile: m.mobile, email: m.email, date: m.date, slot: m.slot, bringLater: m.bringLater, turnstileToken: cap }).then((res) => {
-      setBusy(false);
-      if (!res.ok) { setErr({ form: res.error }); setCap(""); scrollErr(); return; }
-      finish(); if (res.queued) toast(QUEUED_MSG);
+    cg.ask(() => {
+      setBusy(true);
+      submitRemote("book_meeting", { id: m.id, purpose: m.purpose, name: m.name, mobile: m.mobile, email: m.email, date: m.date, slot: m.slot, bringLater: m.bringLater, consent: consentProof(lang), turnstileToken: cap }).then((res) => {
+        setBusy(false);
+        if (!res.ok) { setErr({ form: res.error }); setCap(""); scrollErr(); return; }
+        finish(); if (res.queued) toast(QUEUED_MSG);
+      });
     });
   };
 
@@ -218,7 +222,7 @@ function MeetingModalInner({ settings, toast }) {
     <div>
       <div id="pm-mscrim" className={"scrim fade" + (open ? " shown" : "")} onPointerDown={close} aria-hidden="true" />
       <div id="pm-meeting" className={"modal mtm" + (open ? " shown" : "")} aria-hidden={!open} ref={ref} role="dialog" aria-modal="true" aria-label={t("bookMeeting")}>
-        <button type="button" className="burger" style={{ position: "absolute", top: 8, insetInlineEnd: 8, zIndex: 3 }} aria-label={t("close")} onClick={close}><Icon name="close" size={22} /></button>
+        <button type="button" className="xbtn" style={{ position: "absolute", top: 8, insetInlineEnd: 8, zIndex: 3 }} aria-label={t("close")} onClick={close}><Icon name="close" size={22} /></button>
         {done ? (
           <div>
             <div className="mt-ok" aria-hidden="true">✓</div>
@@ -245,7 +249,7 @@ function MeetingModalInner({ settings, toast }) {
             </div>
           </div>
         ) : (
-          <form onSubmit={submit} noValidate dir={rtl ? "rtl" : "ltr"}>
+          <form onSubmit={submit} noValidate onChange={cg.watch} dir={rtl ? "rtl" : "ltr"}>
             <h2 className="mt-title">{t("bookMeeting")}</h2>
             <p className="mt-sub">{L("Pick a day and time that suits you. It takes less than a minute.", "अपनी सुविधा का दिन और समय चुनें। एक मिनट से कम लगेगा।", "اپنی سہولت کا دن اور وقت چنیں۔ ایک منٹ سے کم لگے گا۔")}</p>
             <Err m={err.form} />
@@ -361,9 +365,7 @@ function MeetingModalInner({ settings, toast }) {
             </div>
             <label className="chk"><input id="mt-later" type="checkbox" checked={f.later} onChange={up("later")} /> {tr("I will bring some documents later")}</label>
             <Field id="mt-cap" hint={hint("cap")} label="Security check" error={err.ans}><Turnstile token={cap} onToken={setCap} /></Field>
-            <label className="chk"><input id="mt-consent" type="checkbox" checked={f.consent} onChange={up("consent")} /> {tr("I agree to be contacted about this booking.")}</label>
-            <Err m={err.consent} />
-            <button type="submit" disabled={busy} className="btn btn-primary mt-submit">{busy ? "…" : t("bookMeeting") + " ›"}</button>
+            {cg.on ? cg.render(busy, f.name.trim() + " · " + f.mobile) : <button type="submit" disabled={busy} className="btn btn-primary mt-submit">{busy ? "…" : t("bookMeeting") + " ›"}</button>}
           </form>
         )}
       </div>

@@ -5,9 +5,10 @@ import { Icon, SafeImg } from "@/components/core/media";
 import { useLang } from "@/components/core/lang";
 import { L3 } from "@/lib/app/content";
 import { AutoClip, openViewer } from "@/components/property/PropertyCard";
-import { VideoBox, ytId } from "@/components/pages/PropertyPages";
+import { VideoBox } from "@/components/pages/PropertyPages";
+import { parseVideo } from "@/lib/app/video";
 import { tr } from "@/lib/i18n";
-import { compressImage } from "@/components/admin/Admin";
+import { smartImage, kbText } from "@/lib/app/image";
 import { Field } from "@/components/forms/Meeting";
 import { A } from "@/components/core/A";
 
@@ -57,7 +58,7 @@ function MediaClips({ p, title }) {
   return (
     <div className="card clips">
       <h3 className="ct" style={{ marginTop: 0 }}>{"Video clips (" + vids.length + ")"}</h3>
-      {vids.map((u, k) => (ytId(u) ? <div key={u} style={{ marginBottom: 12 }}><VideoBox url={u} title={title + " video " + (k + 1)} /></div>
+      {vids.map((u, k) => (parseVideo(u).embed ? <div key={u} style={{ marginBottom: 12 }}><VideoBox url={u} title={title + " video " + (k + 1)} /></div>
         : isDirectVideo(u) ? <button key={u} type="button" className="vclip-open" aria-label={"Play full screen: " + title} onClick={() => openViewer({ video: u, title: title + " video " + (k + 1) })}><video className="vclip" muted playsInline preload="metadata" src={u + (u.indexOf("#") < 0 ? "#t=0.1" : "")} /><span className="vclip-play">▶</span></button>
         : <A key={u} className="btn btn-outline" style={{ marginBottom: 10 }} href={u} target="_blank" rel="noopener noreferrer">{"▶ Watch video " + (k + 1) + " ↗"}</A>))}
     </div>
@@ -85,9 +86,11 @@ function MediaAdmin({ f, setF, toast, newImg, setNewImg, newVid, setNewVid, err 
   const many = async (e) => {
     const files = Array.from(e.target.files || []).slice(0, 10); e.target.value = "";
     if (!files.length) return;
-    const out = [];
-    for (const file of files) { try { out.push(await compressImage(file)); } catch (x) { /* skip unreadable file */ } }
-    if (!out.length) { toast("Could not read these images. Use image links instead."); return; }
+    const out = []; let big = 0, before = 0, after = 0;
+    for (const file of files) { try { const r = await smartImage(file, { maxSide: 1280, target: 60 * 1024 }); out.push(r.url); before += file.size; after += r.bytes; } catch (x) { if (x && x.code === "toobig") big++; } }
+    if (big) toast(big + " photo(s) skipped: each photo must be 2 MB or less.");
+    if (!out.length) { if (!big) toast("Could not read these images. Use image links instead."); return; }
+    if (!big) toast(out.length + " photo(s) saved: " + kbText(before) + " \u2192 " + kbText(after));
     setF((s) => ({ ...s, gallery: s.gallery.concat(out).slice(0, 12) }));
   };
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -96,11 +99,11 @@ function MediaAdmin({ f, setF, toast, newImg, setNewImg, newVid, setNewVid, err 
       <h4>More photos ({f.gallery.length}/12)</h4>
       {f.gallery.length > 0 && <div className="gadm">{f.gallery.map((src, k) => <div key={k} className="gi"><img src={src} alt={"Photo " + (k + 2)} loading="lazy" /><button type="button" aria-label="Remove photo" onClick={() => setF((s) => ({ ...s, gallery: s.gallery.filter((_, j) => j !== k) }))}>×</button></div>)}</div>}
       <div className="addrow"><input className="inp" dir="ltr" placeholder="Image link https://..." aria-label="Image link" value={newImg} onChange={(e) => setNewImg(e.target.value)} /><button type="button" className="btn btn-outline" onClick={addImg}>Add</button></div>
-      <Field id="ap-files" label="Upload several photos (each compressed to 800px)"><input id="ap-files" type="file" accept="image/*" multiple onChange={many} /></Field>
+      <Field id="ap-files" label="Upload several photos (max 2 MB each, auto-compressed)"><input id="ap-files" type="file" accept="image/*" multiple onChange={many} /></Field>
       <h4>Video clips ({f.videos.length}/6)</h4>
       {f.videos.map((v, k) => <div key={v} className="vrow"><span dir="ltr">{v}</span><button type="button" aria-label="Remove video" onClick={() => setF((s) => ({ ...s, videos: s.videos.filter((_, j) => j !== k) }))}>×</button></div>)}
-      <div className="addrow"><input className="inp" dir="ltr" placeholder="YouTube link or .mp4 link" aria-label="Video link" value={newVid} onChange={(e) => setNewVid(e.target.value)} /><button type="button" className="btn btn-outline" onClick={addVid}>Add</button></div>
-      <p className="hint">Videos play from a link (YouTube or a direct .mp4). Large video files cannot be stored in this browser.</p>
+      <div className="addrow"><input className="inp" dir="ltr" placeholder="Video link: YouTube, Instagram, Facebook, Vimeo, TikTok, X, Drive or .mp4" aria-label="Video link" value={newVid} onChange={(e) => setNewVid(e.target.value)} /><button type="button" className="btn btn-outline" onClick={addVid}>Add</button></div>
+      <p className="hint">Paste a video link from YouTube, Instagram, Facebook, Vimeo, TikTok, X, Dailymotion, Google Drive or a direct .mp4. It plays inside the card in its own shape. Large video files cannot be stored in this browser.</p>
       <h4>Exact place on the map</h4>
       <Field id="ap-mapUrl" label="Google Maps link (open the place in Maps, tap Share, paste the link)" error={err.mapUrl}><input id="ap-mapUrl" className="inp" dir="ltr" placeholder="https://maps.app.goo.gl/..." value={f.mapUrl} onChange={set("mapUrl")} /></Field>
       <div style={{ display: "flex", gap: 10 }}><Field id="ap-lat" label="Latitude (optional)" error={err.lat}><input id="ap-lat" className="inp" dir="ltr" inputMode="decimal" placeholder="25.8800" value={f.lat} onChange={set("lat")} /></Field><Field id="ap-lng" label="Longitude (optional)" error={err.lng}><input id="ap-lng" className="inp" dir="ltr" inputMode="decimal" placeholder="86.6000" value={f.lng} onChange={set("lng")} /></Field></div>

@@ -4,9 +4,9 @@ import { useLang } from "@/components/core/lang";
 import { LANG_IDX } from "@/lib/app/constants";
 import { getSupabase } from "@/lib/supabase/client";
 import { getOtpProvider, OTP_LENGTH, RESEND_SECONDS } from "@/lib/otp";
+import { OtpBoxes } from "@/components/forms/OtpBoxes";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const blank = () => Array(OTP_LENGTH).fill("");
 
 // Email OTP step shown before an owner's rent listing is submitted: 6 boxes, 60 s resend cooldown, clear error states.
 export function OtpGate({ onVerified, onCancel }) {
@@ -15,11 +15,10 @@ export function OtpGate({ onVerified, onCancel }) {
   const L = (en, hi, ur) => [en, hi, ur][li];
   const [step, setStep] = useState("email");
   const [email, setEmail] = useState("");
-  const [digits, setDigits] = useState(blank);
+  const [code, setCode] = useState(""), [ost, setOst] = useState("idle"); // ost: idle | checking | error | success (drives the OTP box animation)
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState(0);
-  const boxes = useRef([]);
   const provider = useRef(null);
   if (!provider.current && typeof window !== "undefined") provider.current = getOtpProvider(getSupabase(), "email");
   const em = () => email.trim().toLowerCase();
@@ -44,40 +43,23 @@ export function OtpGate({ onVerified, onCancel }) {
     const r = await provider.current.send(em());
     setBusy(false);
     if (r.error) { setErr(sendErr(r.error)); return; }
-    setStep("code"); setLeft(RESEND_SECONDS); setDigits(blank());
-    setTimeout(() => boxes.current[0] && boxes.current[0].focus(), 50);
+    setStep("code"); setLeft(RESEND_SECONDS); setCode(""); setOst("idle");
   };
-  const verify = async (code) => {
-    if (busy) return;
-    setBusy(true); setErr("");
-    const r = await provider.current.verify(em(), code);
+  const verify = async (c) => {
+    if (busy || ost === "success" || c.length < OTP_LENGTH) return;
+    setBusy(true); setErr(""); setOst("checking");
+    const r = await provider.current.verify(em(), c);
     setBusy(false);
     if (r.error) {
       const m = String(r.error.message || "");
+      setOst("error");
       if (r.error.status === 429 || /rate|too many/i.test(m)) setErr(tooMany());
       else if (/expired/i.test(m) && !/invalid/i.test(m)) setErr(L("This code has expired. Request a new one.", "इस कोड की समय-सीमा खत्म हो गई है। नया कोड मँगवाएँ।", "اس کوڈ کی میعاد ختم ہو گئی ہے۔ نیا کوڈ منگوائیں۔"));
-      else setErr(L("That code is not correct, or it has expired. Check the email or request a new code.", "यह कोड सही नहीं है या उसकी समय-सीमा खत्म हो गई है। ईमेल देखें या नया कोड मँगवाएँ।", "یہ کوڈ درست نہیں ہے یا اس کی میعاد ختم ہو گئی ہے۔ ای میل دیکھیں یا نیا کوڈ منگوائیں۔"));
-      setDigits(blank()); boxes.current[0] && boxes.current[0].focus();
+      else setErr(L("That code is not correct, or it has expired. Check the email or request a new code.", "यह कोड सही नहीं है या उसकी समय-सीमा खत्म हो गई है। ईमेल जाँचें या नया कोड मँगवाएँ।", "یہ کوڈ درست نہیں ہے یا اس کی میعاد ختم ہو گئی ہے۔ ای میل چیک کریں یا نیا کوڈ منگوائیں۔"));
       return;
     }
-    onVerified(r.user);
-  };
-  const setAt = (i, v) => {
-    const d = digits.slice(); d[i] = v; setDigits(d); setErr("");
-    if (v && i < OTP_LENGTH - 1) boxes.current[i + 1] && boxes.current[i + 1].focus();
-    if (d.every(Boolean)) verify(d.join(""));
-  };
-  const onKey = (i, e) => {
-    if (e.key === "Backspace" && !digits[i] && i > 0) boxes.current[i - 1].focus();
-    if (e.key === "ArrowLeft" && i > 0) boxes.current[i - 1].focus();
-    if (e.key === "ArrowRight" && i < OTP_LENGTH - 1) boxes.current[i + 1].focus();
-  };
-  const onPaste = (e) => {
-    const t = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, OTP_LENGTH);
-    if (!t) return;
-    e.preventDefault();
-    setDigits(blank().map((_, i) => t[i] || "")); setErr("");
-    if (t.length === OTP_LENGTH) verify(t); else boxes.current[t.length] && boxes.current[t.length].focus();
+    setOst("success");
+    setTimeout(() => onVerified(r.user), 1800); // let the green tick finish before the next screen
   };
 
   return (
@@ -95,16 +77,9 @@ export function OtpGate({ onVerified, onCancel }) {
         ) : (
           <>
             <p className="cb" style={{ marginTop: 0 }}>{L("We sent a 6-digit code to", "हमने 6 अंकों का कोड भेजा है:", "ہم نے 6 ہندسوں کا کوڈ بھیجا ہے:")} <b dir="ltr">{email.trim()}</b>. {L("Check your Inbox and Spam folder.", "अपना इनबॉक्स और स्पैम फ़ोल्डर देखें।", "اپنا ان باکس اور اسپیم فولڈر دیکھیں۔")}</p>
-            <div dir="ltr" style={{ display: "flex", gap: 8, justifyContent: "center", margin: "14px 0" }} onPaste={onPaste}>
-              {digits.map((d, i) => (
-                <input key={i} ref={(el) => { boxes.current[i] = el; }} className="inp" inputMode="numeric" autoComplete={i === 0 ? "one-time-code" : "off"} maxLength={1} value={d}
-                  aria-label={L("Digit", "अंक", "ہندسہ") + " " + (i + 1)} aria-invalid={!!err}
-                  onChange={(e) => setAt(i, e.target.value.replace(/\D/g, "").slice(-1))} onKeyDown={(e) => onKey(i, e)}
-                  style={{ width: 46, height: 54, textAlign: "center", fontSize: 22, fontWeight: 700, padding: 0, borderColor: err ? "#b3261e" : undefined }} />
-              ))}
-            </div>
+            <OtpBoxes value={code} status={ost} label={L("Digit", "अंक", "ہندسہ")} onChange={(v) => { setCode(v); if (ost !== "checking" && ost !== "success") setOst("idle"); if (v) setErr(""); }} onComplete={verify} />
             {err && <p role="alert" style={{ color: "#b3261e", fontSize: 13, margin: "0 0 8px", textAlign: "center" }}>{err}</p>}
-            <button type="button" className="btn btn-primary" disabled={busy || !digits.every(Boolean)} onClick={() => verify(digits.join(""))} style={{ width: "100%" }}>{busy ? "…" : L("Verify and submit", "सत्यापित करें और जमा करें", "تصدیق کریں اور جمع کریں")}</button>
+            <button type="button" className="btn btn-primary" disabled={busy || code.length < OTP_LENGTH || ost === "success"} onClick={() => verify(code)} style={{ width: "100%" }}>{busy ? "…" : L("Verify and submit", "सत्यापित करें और जमा करें", "تصدیق کریں اور جمع کریں")}</button>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 12 }}>
               <button type="button" className="btn btn-outline" disabled={left > 0 || busy} onClick={() => issue(false)}>{left > 0 ? L("Resend in " + left + "s", left + " सेकंड में दोबारा भेजें", left + " سیکنڈ میں دوبارہ بھیجیں") : L("Resend code", "कोड दोबारा भेजें", "کوڈ دوبارہ بھیجیں")}</button>
               <button type="button" className="btn btn-outline" onClick={() => { setStep("email"); setErr(""); }}>{L("Use a different email", "दूसरा ईमेल इस्तेमाल करें", "دوسری ای میل استعمال کریں")}</button>

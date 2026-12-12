@@ -4,17 +4,19 @@ import { getDb, saveDb } from "@/lib/app/store";
 import { NAV, navigate } from "@/lib/app/nav";
 import { EMAIL_RE } from "@/lib/app/helpers";
 import { REMOTE, rest, sbSendOtp, sbVerifyOtp } from "@/lib/app/backend";
+import { OtpBoxes } from "@/components/forms/OtpBoxes";
+import { OTP_LENGTH } from "@/lib/otp";
 import { friendlyAuth, fromMeeting, fromReq } from "@/lib/app/backend";
 import { T, tr } from "@/lib/i18n";
 import { PageHead } from "@/components/pages/PropertyPages";
 import { Err, Field, STAGES } from "@/components/forms/Meeting";
-import { ex } from "@/components/forms/BuyRequest";
+import { ex } from "@/components/forms/hints";
 import { useLang } from "@/components/core/lang";
 import { detailKind, detailLines } from "@/components/forms/FormKit";
 import { catName, fmtINR, waLink } from "@/lib/app/constants";
 import { waText } from "@/components/layout/Misc";
 import { WhatsAppIcon } from "@/components/core/media";
-import { allProps } from "@/components/admin/Admin";
+import { allProps } from "@/lib/app/live";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { A } from "@/components/core/A";
 
@@ -23,7 +25,7 @@ const maskEmail = (e) => { const [u, d] = String(e).split("@"); return (u.length
 
 function LoginPage({ onLogin, toast }) {
   const [step, setStep] = useState(0);
-  const [email, setEmail] = useState(""), [name, setName] = useState(""), [otp, setOtp] = useState(""), [ok, setOk] = useState(false), [err, setErr] = useState("");
+  const [email, setEmail] = useState(""), [name, setName] = useState(""), [otp, setOtp] = useState(""), [err, setErr] = useState(""), [ost, setOst] = useState("idle"); // ost drives the OTP box animation
   const [left, setLeft] = useState(0), [tries, setTries] = useState(0), [lock, setLock] = useState(0), [busy, setBusy] = useState(false);
   const em = email.trim().toLowerCase();
   useEffect(() => { const s = getDb().session; if (s && s.role === "user") { NAV.stack.pop(); navigate("#/"); } }, []);
@@ -35,8 +37,7 @@ function LoginPage({ onLogin, toast }) {
   const send = (e) => {
     if (e) e.preventDefault();
     if (!EMAIL_RE.test(em)) { setErr("Enter a valid email address."); return; }
-    if (!ok) { setErr("Please accept the Terms and Privacy notice."); return; }
-    setErr(""); setOtp("");
+    setErr(""); setOtp(""); setOst("idle");
     setBusy(true);
     sbSendOtp(em).then(() => { setBusy(false); setStep(1); setLeft(60); toast("OTP sent to " + maskEmail(em)); }).catch((er) => { setBusy(false); setErr(friendlyAuth(er)); });
   };
@@ -44,13 +45,15 @@ function LoginPage({ onLogin, toast }) {
     const n = tries + 1; setTries(n);
     if (n >= 5) { setLock(Date.now() + 300000); setTries(0); setErr("Too many wrong attempts. Locked for 5 minutes."); } else setErr(msg(n));
   };
-  const verify = (e) => {
-    e.preventDefault();
+  const check = (code) => {
+    if (busy || ost === "success") return;
     if (Date.now() < lock) { setErr("Too many wrong attempts. Please wait a few minutes."); return; }
-    if (otp.length < 6) { setErr("Enter the 6-digit OTP from your email."); return; }
-    setBusy(true);
-    sbVerifyOtp(em, otp).then(() => { setBusy(false); complete(); }).catch((er) => { setBusy(false); wrong(() => friendlyAuth(er)); });
+    if (code.length < OTP_LENGTH) { setErr("Enter the " + OTP_LENGTH + "-digit OTP from your email."); return; }
+    setBusy(true); setErr(""); setOst("checking");
+    sbVerifyOtp(em, code).then(() => { setBusy(false); setOst("success"); setTimeout(complete, 1800); }) // the green tick plays first, then the login completes
+      .catch((er) => { setBusy(false); setOst("error"); wrong(() => friendlyAuth(er)); });
   };
+  const verify = (e) => { e.preventDefault(); check(otp); };
   const complete = () => {
     const db = getDb();
     const nm = name.trim();
@@ -68,18 +71,18 @@ function LoginPage({ onLogin, toast }) {
         <form className="card" onSubmit={send} noValidate>
           <Field id="l-email" label={tr("Email address")}><input id="l-email" className="inp" type="email" dir="ltr" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck="false" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
           <Field id="l-name" label={tr("Your name (optional)")}><input id="l-name" placeholder={ex("name")} className="inp" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          <label className="chk"><input id="l-consent" type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>{tr("I agree to the")} <A href="#/legal?tab=terms" style={{ textDecoration: "underline" }}>{tr("Terms")}</A> {tr("and")} <A href="#/legal?tab=privacy" style={{ textDecoration: "underline" }}>{tr("Privacy notice")}</A>.</span></label>
+          <p className="lg-note">{tr("By continuing you agree to the")} <A href="#/legal?tab=terms">{tr("Terms")}</A> {tr("and")} <A href="#/legal?tab=privacy">{tr("Privacy notice")}</A>. {tr("We use your email only to log you in.")}</p>
           <Err m={err} />
           <button type="submit" disabled={busy} className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>{busy ? "Sending..." : "Send OTP to email"}</button>
         </form>
       ) : (
         <form className="card" onSubmit={verify} noValidate>
           <p className="cb" style={{ marginTop: 0 }}>{tr("We sent a one-time code to")} <b dir="ltr">{maskEmail(em)}</b>. {tr("Check your Inbox and Spam folder.")}</p>
-          <Field id="l-otp" label={tr("OTP")}><input id="l-otp" placeholder={ex("otp")} className="inp otp" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} /></Field>
+          <div className="fld"><span className="lbl" id="l-otp-lbl">{tr("OTP")}</span><OtpBoxes value={otp} status={ost} label={tr("OTP")} onChange={(v) => { setOtp(v); if (ost !== "checking" && ost !== "success") setOst("idle"); if (v) setErr(""); }} onComplete={check} /></div>
           <Err m={err} />
-          <button type="submit" disabled={busy} className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>{busy ? "Checking..." : "Verify & login"}</button>
+          <button type="submit" disabled={busy || otp.length < OTP_LENGTH || ost === "success"} className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>{ost === "success" ? "Verified" : busy ? "Checking..." : "Verify & login"}</button>
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14 }}>
-            <button type="button" className="btn btn-link" style={{ height: 44 }} onClick={() => { setStep(0); setErr(""); setOtp(""); }}>{tr("Change email")}</button>
+            <button type="button" className="btn btn-link" style={{ height: 44 }} onClick={() => { setStep(0); setErr(""); setOtp(""); setOst("idle"); }}>{tr("Change email")}</button>
             <button type="button" className="btn btn-link" style={{ height: 44 }} disabled={left > 0 || busy} onClick={() => send()}>{left > 0 ? "Resend in " + left + "s" : "Resend OTP"}</button>
           </div>
         </form>

@@ -7,6 +7,17 @@ const nextConfig = {
     // Supabase Storage bucket "property-images" (public read)
     remotePatterns: supabaseHost ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }] : [],
   },
+  async headers() {
+    // safe security headers for every page. (A strict Content-Security-Policy needs testing with Turnstile, fonts and Supabase first: see README.)
+    return [
+      { source: "/:path*", headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()" },
+      ] },
+    ];
+  },
   async redirects() {
     return [
       // the old single-page app used /buy for the listing page; it now lives at /properties

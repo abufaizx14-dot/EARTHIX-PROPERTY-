@@ -5,7 +5,7 @@ import { openMeeting } from "@/components/core/Logo";
 import { LANG_IDX, catName, fmtINR, waLink } from "@/lib/app/constants";
 import { waText } from "@/components/layout/Misc";
 import { navigate } from "@/lib/app/nav";
-import { allProps } from "@/components/admin/Admin";
+import { allProps } from "@/lib/app/live";
 import { DOCS, DOC_NOTE } from "@/components/forms/Meeting";
 import { Icon } from "@/components/core/media";
 import { LANG_NOW, tr } from "@/lib/i18n";
@@ -112,7 +112,7 @@ function InfoHost({ settings }) {
     <div>
       <div className="sheet-bg" onClick={close} />
       <div className="sheet infosheet" role="dialog" aria-modal="true" aria-label={info.t[li]}>
-        <div className="sheet-head"><span className="infohead"><span className="tile"><Icon name={info.ic} size={22} /></span><b>{info.t[li]}</b></span><button type="button" className="burger" style={{ width: 40, height: 40 }} aria-label={tr("Close")} onClick={close}><Icon name="close" size={18} /></button></div>
+        <div className="sheet-head"><span className="infohead"><span className="tile"><Icon name={info.ic} size={22} /></span><b>{info.t[li]}</b></span><button type="button" className="xbtn" style={{ width: 40, height: 40 }} aria-label={tr("Close")} onClick={close}><Icon name="close" size={18} /></button></div>
         <div className="sheet-list infobody">
           <p className="infolead">{info.lead[li]}</p>
           {info.pts.length > 0 && <ul className="infopts">{info.pts.map((p) => <li key={p[0]}><span><Icon name="check" size={16} /></span>{p[li]}</li>)}</ul>}

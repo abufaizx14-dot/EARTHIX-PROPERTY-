@@ -9,7 +9,7 @@ import { trEn } from "@/lib/i18n";
 import { BRAND, LANG_IDX, waLink } from "@/lib/app/constants";
 import { getDb } from "@/lib/app/store";
 import { waText } from "@/components/layout/Misc";
-import { allProps } from "@/components/admin/Admin";
+import { allProps } from "@/lib/app/live";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { A } from "@/components/core/A";
 
@@ -119,7 +119,7 @@ function Showcase({ saved, toggle }) {
   return (
     <section className="sec alt" id="sec-showcase">
       <div className="wrap"><SectionHead pill={t("pillShow")} id="showcase" sub={t("subShow")} /></div>
-      <div className="scroller">{allProps().map((p) => <PropertyCard key={p.id} p={p} saved={saved.includes(p.id)} onToggleSave={toggle} />)}</div>
+      <div className="scroller">{allProps().map((p) => <PropertyCard key={p.id} p={p} saved={saved.includes(p.id)} onToggleSave={toggle} collapsible />)}</div>
       <div className="wrap" style={{ marginTop: 12 }}><A className="btn btn-outline" style={{ width: "100%" }} href="#/buy">{t("browse")}</A></div>
     </section>
   );

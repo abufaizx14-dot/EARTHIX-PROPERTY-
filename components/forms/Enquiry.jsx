@@ -12,10 +12,12 @@ import { fmtINR, waLink } from "@/lib/app/constants";
 import { waText } from "@/components/layout/Misc";
 import { priceSuffix } from "@/lib/app/seed";
 import { Err, Field } from "@/components/forms/Meeting";
-import { ex, hint } from "@/components/forms/BuyRequest";
+import { ex, hint } from "@/components/forms/hints";
 import { FloatingInner } from "@/components/layout/Footer";
 import { Turnstile } from "@/components/core/Turnstile";
 import { A } from "@/components/core/A";
+import { useConsentGate } from "@/components/forms/ConsentBox";
+import { consentProof } from "@/lib/app/consent";
 
 
 
@@ -36,10 +38,11 @@ function EnquiryModalInner({ settings, toast }) {
   const [done, setDone] = useState(null);
   const [busy, setBusy] = useState(false);
   const [cap, setCap] = useState(""); // Cloudflare Turnstile token
+  const cg = useConsentGate("enquiry");
   const close = useCallback(() => { ["pm-escrim", "pm-enquiry"].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.remove("shown"); }); setOpen(false); }, []);
   useFocusTrap(open, ref, close);
   useEffect(() => {
-    const on = (e) => { setP(e.detail || null); setF(blank()); setErr({}); setDone(null); setCap(""); setOpen(true); };
+    const on = (e) => { cg.cancel(); setP(e.detail || null); setF(blank()); setErr({}); setDone(null); setCap(""); setOpen(true); };
     window.addEventListener("pm-enquiry", on);
     return () => window.removeEventListener("pm-enquiry", on);
   }, []);
@@ -52,7 +55,6 @@ function EnquiryModalInner({ settings, toast }) {
     if (f.email && !EMAIL_RE.test(f.email)) er.email = "Enter a valid email.";
     if (f.message.length > 1000) er.message = "That is too long. Please shorten it.";
     if (!cap) er.ans = "Please complete the security check.";
-    if (!f.consent) er.consent = "Please accept to continue.";
     const db = getDb(); const now = Date.now();
     const recent = (db.erate || []).filter((x) => now - x < 600000);
     if (!Object.keys(er).length && recent.length >= 5) er.form = "Too many requests. Try again in 10 minutes.";
@@ -60,11 +62,13 @@ function EnquiryModalInner({ settings, toast }) {
     if (Object.keys(er).length) { setCap(""); return; }
     const q = { id: makeId("ENQ"), acct: acctEmail(), propertyId: p ? p.id : "", propertyTitle: p ? pick(p.title, "en") : "", name: f.name.trim(), mobile: f.mobile, email: f.email.trim(), message: f.message.trim(), status: 0, at: now };
     const finish = () => { db.enquiries = (db.enquiries || []).concat(q); db.erate = recent.concat(now); if (!saveDb(db).ok) { toast(t("storageFull")); return; } setDone(q); };
-    setBusy(true);
-    submitRemote("send_enquiry", { p_id: q.id, p_property_id: q.propertyId, p_property_title: q.propertyTitle, p_name: q.name, p_mobile: q.mobile, p_email: q.email, p_message: q.message, turnstileToken: cap }).then((res) => {
-      setBusy(false);
-      if (!res.ok) { setErr({ form: res.error }); setCap(""); return; }
-      finish(); if (res.queued) toast(QUEUED_MSG);
+    cg.ask(() => {
+      setBusy(true);
+      submitRemote("send_enquiry", { p_id: q.id, p_property_id: q.propertyId, p_property_title: q.propertyTitle, p_name: q.name, p_mobile: q.mobile, p_email: q.email, p_message: q.message, consent: consentProof(lang), turnstileToken: cap }).then((res) => {
+        setBusy(false);
+        if (!res.ok) { setErr({ form: res.error }); setCap(""); return; }
+        finish(); if (res.queued) toast(QUEUED_MSG);
+      });
     });
   };
   const ptitle = p ? pick(p.title, lang) : "";
@@ -72,7 +76,7 @@ function EnquiryModalInner({ settings, toast }) {
     <div>
       <div id="pm-escrim" className={"scrim fade" + (open ? " shown" : "")} onPointerDown={close} aria-hidden="true" />
       <div id="pm-enquiry" className={"modal" + (open ? " shown" : "")} aria-hidden={!open} ref={ref} role="dialog" aria-modal="true" aria-label={tr("Send Request")}>
-        <button type="button" className="burger" style={{ position: "absolute", top: 4, insetInlineEnd: 4 }} aria-label={t("close")} onClick={close}><Icon name="close" size={22} /></button>
+        <button type="button" className="xbtn" style={{ position: "absolute", top: 4, insetInlineEnd: 4 }} aria-label={t("close")} onClick={close}><Icon name="close" size={22} /></button>
         {done ? (
           <div>
             <h2 className="ct" style={{ marginTop: 8 }}>{tr("Request sent")}</h2>
@@ -83,7 +87,7 @@ function EnquiryModalInner({ settings, toast }) {
             </div>
           </div>
         ) : (
-          <form onSubmit={submit} noValidate>
+          <form onSubmit={submit} noValidate onChange={cg.watch}>
             <h2 className="ct" style={{ marginTop: 8 }}>{tr("Send Request")}</h2>
             {ptitle && <p className="cb" style={{ marginTop: 0 }}><b>{ptitle}</b>{p && p.price ? " · " + fmtINR(p.price) + (priceSuffix(p) ? t("perMonth") : "") : ""}</p>}
             <Err m={err.form} />
@@ -92,9 +96,7 @@ function EnquiryModalInner({ settings, toast }) {
             <Field id="en-email" label={tr("Email (optional)")} error={err.email}><input id="en-email" placeholder={ex("email")} className="inp" dir="ltr" type="email" value={f.email} onChange={up("email")} /></Field>
             <Field id="en-msg" label={tr("Message (optional)")} error={err.message}><textarea id="en-msg" className="inp" style={{ height: 88, padding: 12 }} maxLength={1000} value={f.message} onChange={up("message")} /></Field>
             <Field id="en-cap" hint={hint("cap")} label="Security check" error={err.ans}><Turnstile token={cap} onToken={setCap} /></Field>
-            <label className="chk"><input id="en-consent" type="checkbox" checked={f.consent} onChange={up("consent")} /> {tr("I agree to be contacted about this request.")}</label>
-            <Err m={err.consent} />
-            <button type="submit" disabled={busy} className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>{busy ? "…" : tr("Send Request") + " ›"}</button>
+            {cg.on ? cg.render(busy, f.name.trim() + " · " + f.mobile) : <button type="submit" disabled={busy} className="btn btn-glass" style={{ width: "100%", marginTop: 14 }}>{busy ? "…" : tr("Send Request") + " ›"}</button>}
           </form>
         )}
       </div>

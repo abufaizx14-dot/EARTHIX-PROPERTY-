@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/components/core/hooks";
 import { pick, useLang } from "@/components/core/lang";
 import { BLOCKS, BLOCKS_FILTER, CATEGORIES, LANG_IDX, catName, fmtINR } from "@/lib/app/constants";
-import { allProps } from "@/components/admin/Admin";
+import { allProps } from "@/lib/app/live";
 import { propImages } from "@/components/property/PropertyMedia";
 import { Icon, SafeImg } from "@/components/core/media";
 import { priceSuffix } from "@/lib/app/seed";

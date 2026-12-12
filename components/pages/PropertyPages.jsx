@@ -2,16 +2,17 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { LANG_NOW, isRtl, tr } from "@/lib/i18n";
 import { pick, useLang } from "@/components/core/lang";
-import { BUY_LAST, ex } from "@/components/forms/BuyRequest";
+import { BUY_LAST, ex } from "@/components/forms/hints";
 import { navigate, replaceQuery } from "@/lib/app/nav";
 import { getDb } from "@/lib/app/store";
 import { BLOCKS_FILTER, BRAND, BRAND_TAG, CATEGORIES, EMI_CATEGORIES, GROUPS, IMG_ILLUSTRATIVE, LAND_RECORDS_URL, LANG_IDX, UNITS, WEB, catName, fmtINR, fmtNum, fromSqft, pricePerKatha, toSqft, waLink } from "@/lib/app/constants";
-import { allProps } from "@/components/admin/Admin";
+import { allProps } from "@/lib/app/live";
 import { BuyCta } from "@/components/forms/BuyCta";
 import { Icon, SafeImg } from "@/components/core/media";
 import { RequirementSection, SearchSelect } from "@/components/forms/FormKit";
 import { Field } from "@/components/forms/Meeting";
-import { PropActions, PropDetailsCard, PropertyCard, openViewer } from "@/components/property/PropertyCard";
+import { PropActions, PropDetailsCard, PropertyCard, VidPoster, openViewer, rectOf } from "@/components/property/PropertyCard";
+import { parseVideo } from "@/lib/app/video";
 import { waText } from "@/components/layout/Misc";
 import { Section } from "@/components/pages/MorePages2";
 import { MapCard, MediaClips, Thumbs, propImages } from "@/components/property/PropertyMedia";
@@ -20,14 +21,15 @@ import { L3 } from "@/lib/app/content";
 import { priceSuffix } from "@/lib/app/seed";
 import { PMLogo } from "@/components/core/Logo";
 import { EmiCard } from "@/components/pages/Account";
-import { CategoriesSection, Hero, SectionHead, ShayariBand } from "@/components/home/HomeSections";
+import { CategoriesSection, Hero, SectionHead } from "@/components/home/HomeSections";
 import { CARDS, CardsSection, Ecosystem, Showcase, toolLinks } from "@/components/home/Ecosystem";
-import { FounderCard, FraudTips } from "@/components/pages/MorePages";
+import { FounderCard } from "@/components/pages/MorePages";
 import { svc } from "@/components/home/Info";
 import { DealStrip } from "@/components/home/DealStrip";
 import { Newsletter, Reviews } from "@/components/home/Reviews";
 import { CtaBand } from "@/components/layout/Footer";
 import { A } from "@/components/core/A";
+import { getConsent } from "@/lib/app/consent";
 
 
 
@@ -64,7 +66,6 @@ function BuyPage({ route, saved, toggle }) {
         <button type="button" className="btn btn-outline fbtn" style={{ height: 40 }} onClick={() => setOpen(true)}>Filters{chips.length ? " (" + chips.length + ")" : ""}</button>
         {chips.map(([label, clear]) => <button key={label} type="button" className="areachip" style={{ cursor: "pointer", textTransform: "capitalize" }} aria-label={"Remove filter " + label} onClick={clear}>{label} ✕</button>)}
       </div>
-      <BuyCta />
       {open && <div className="fback" onPointerDown={() => setOpen(false)} aria-hidden="true" />}
       <div className="buylay">
         <aside className={"fsheet" + (open ? " open" : "")} aria-label={tr("Filters")}>
@@ -83,6 +84,7 @@ function BuyPage({ route, saved, toggle }) {
             : <div className="card" style={{ textAlign: "center" }}><p>{t("noResults")}</p><A className="btn btn-primary" style={{ marginBottom: 10 }} href="#/buy-request">{LANG_NOW.v === "hi" ? "अपनी ज़रूरत बताइए ›" : LANG_NOW.v === "ur" ? "اپنی ضرورت بتائیے ›" : "Tell us your requirement ›"}</A><A className="btn btn-wa" href={waLink(getDb().settings.whatsapp, waText("noresults", { parts: chips.map((c) => c[0]) }, lang))} target="_blank" rel="noopener noreferrer">{t("askWa")}</A></div>}
         </div>
       </div>
+      <BuyCta />
     </div>
   );
 }
@@ -90,17 +92,18 @@ function BuyPage({ route, saved, toggle }) {
 const ytId = (u) => { const m = String(u || "").match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/); return m ? m[1] : ""; };
 
 function VideoBox({ url, title }) {
-  const id = ytId(url);
-  if (!id) return null;
+  const info = parseVideo(url);
+  if (!info.embed && !info.direct) return null;
   return (
     <div className="vbox">
-      <button type="button" className="vplay" aria-label={"Play full screen: " + title} onClick={() => openViewer({ video: url, title })}><span /></button>
+      <button type="button" className="vplay" aria-label={"Play full screen: " + title} onClick={() => openViewer({ video: url, title })}><VidPoster info={info} /></button>
     </div>
   );
 }
 
 function VideoSection({ url }) {
-  if (!ytId(url)) return null;
+  const vi = parseVideo(url);
+  if (!vi.embed && !vi.direct) return null;
   return <Section id="sec-video"><h2 style={{ font: "800 clamp(26px,7vw,34px)/1.2 var(--display)", letterSpacing: "-.02em", color: "var(--ink)", textAlign: "center", margin: "0 0 20px" }}>{tr("See Earthix Property in Action")}</h2><VideoBox url={url} title="Earthix Property demo" /></Section>;
 }
 
@@ -142,10 +145,11 @@ function DetailPage({ id, settings, saved, toggle, onBook, toast }) {
   };
   const msg = waText("property", { p, link: "https://" + WEB + "/#/property/" + p.id, ppk }, lang);
   return (
-    <div className="wrap" style={{ paddingBottom: 96, maxWidth: 720 }}>
+    <div className="wrap dpage" style={{ paddingBottom: 96 }}>
       <p style={{ fontSize: 12.5, color: "var(--muted)" }}><A href="#/">{tr("Home")}</A> / <A href="#/buy">{t("navBuy")}</A> / {title}</p>
+      <div className="dp-lay"><div className="dp-a">
       <div className="slider" style={{ margin: "0 0 16px", width: "100%", aspectRatio: "4/3" }} onTouchStart={sw.onTouchStart} onTouchEnd={sw.onTouchEnd}>
-        <div className="track" style={{ transform: "translateX(" + (isRtl() ? gi : -gi) * 100 + "%)" }}>{list.map((src, k) => <div className="slide" key={k} role="button" tabIndex={0} style={{ cursor: "zoom-in" }} aria-label={title + " " + (k + 1) + " – " + L3(lang, "open full screen", "फ़ुल स्क्रीन में खोलें", "فل اسکرین میں کھولیں")} onClick={() => openViewer({ images: list, index: k, alt: title, title, category: p.category })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openViewer({ images: list, index: k, alt: title, title, category: p.category }); } }}><SafeImg src={src} category={p.category} alt={title + " " + (k + 1)} width={1200} height={900} /></div>)}</div>
+        <div className="track" style={{ transform: "translateX(" + (isRtl() ? gi : -gi) * 100 + "%)" }}>{list.map((src, k) => <div className="slide" key={k} role="button" tabIndex={0} style={{ cursor: "zoom-in" }} aria-label={title + " " + (k + 1) + " – " + L3(lang, "open full screen", "फ़ुल स्क्रीन में खोलें", "فل اسکرین میں کھولیں")} onClick={(e) => openViewer({ images: list, index: k, alt: title, title, category: p.category, from: rectOf(e.currentTarget) })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openViewer({ images: list, index: k, alt: title, title, category: p.category }); } }}><SafeImg src={src} category={p.category} alt={title + " " + (k + 1)} width={1200} height={900} /></div>)}</div>
         <span className="tag" style={{ top: 10, insetInlineStart: 10 }}>{t("showcaseTag")}</span>
         {IMG_ILLUSTRATIVE && <span className="tag" style={{ bottom: 10, insetInlineStart: 10 }}>{t("illustrative")}</span>}
         {n > 1 && <button type="button" className="arrow l" aria-label={t("prev")} onClick={() => go(-1)}><Icon name="chevL" /></button>}
@@ -153,6 +157,7 @@ function DetailPage({ id, settings, saved, toggle, onBook, toast }) {
         {n > 1 && <div className="dots">{list.map((_, k) => <button key={k} type="button" className={k === gi ? "on" : ""} aria-label={"Photo " + (k + 1)} aria-pressed={k === gi} onClick={() => setGi(k)} />)}</div>}
       </div>
       <Thumbs list={list} cur={gi} onPick={setGi} category={p.category} title={title} />
+      </div><div className="dp-b">
       <PropDetailsCard p={p} settings={settings}
         head={<>
           <div className="price">{fmtINR(p.price)}{priceSuffix(p) ? t("perMonth") : ""}</div>
@@ -167,9 +172,11 @@ function DetailPage({ id, settings, saved, toggle, onBook, toast }) {
             <button type="button" className="btn btn-outline" onClick={share}>{tr("Share")}</button>
           </div>
         </PropActions>} />
+      </div><div className="dp-c">
       <MediaClips p={p} title={title} />
       <MapCard p={p} />
       {EMI_CATEGORIES.includes(p.category) && p.listingType !== "rent" && <EmiBox price={p.price} />}
+      </div></div>
       {related.length > 0 && <div><h3 className="ct">{tr("Related properties")}</h3><div className="grid pgrid">{related.map((x) => <PropertyCard key={x.id} p={x} saved={saved.includes(x.id)} onToggleSave={toggle} />)}</div></div>}
     </div>
   );
@@ -182,9 +189,11 @@ function WelcomeCard({ onBook }) {
   const [show, setShow] = useState(false);
   const [out, setOut] = useState(false);
   // Shows on every visit: within 1 second of the page opening, whether or not cookies were accepted.
+  // DPDP: the privacy choice comes first. The welcome card waits until the visitor has answered the consent bar.
   useEffect(() => {
-    const id = setTimeout(() => setShow(true), 300);
-    return () => clearTimeout(id);
+    let id; const go = () => { id = setTimeout(() => setShow(true), 300); };
+    if (getConsent()) go(); else window.addEventListener("pm-consent", go, { once: true });
+    return () => { clearTimeout(id); window.removeEventListener("pm-consent", go); };
   }, []);
   const close = useCallback(() => {
     setOut(true);
@@ -210,7 +219,7 @@ function WelcomeCard({ onBook }) {
   return (
     <div className={"welcome wc" + (out ? " out" : "")} role="dialog" aria-label={tr("Welcome")}>
       <span className="wc-bar" aria-hidden="true" />
-      <button type="button" className="burger" style={{ position: "absolute", top: 3, insetInlineEnd: 3, width: 34, height: 34 }} aria-label={tr("Close")} onClick={close}><Icon name="close" size={15} /></button>
+      <button type="button" className="xbtn" style={{ position: "absolute", top: 3, insetInlineEnd: 3, width: 34, height: 34 }} aria-label={tr("Close")} onClick={close}><Icon name="close" size={15} /></button>
       <div className="wc-head">
         <span className="wc-logo"><PMLogo size={33} uid="wc" /></span>
         <span className="wc-tag">{BRAND_TAG[li]}</span>
@@ -260,7 +269,7 @@ function NotFound() {
 
 function Home({ settings, saved, toggle, onBook, toast }) {
   const { t } = useLang();
-  // Hero, shayari, the two forms and categories paint first. Everything further down renders right after.
+  // Hero, the two forms and categories paint first. Everything further down renders right after.
   const [more, setMore] = useState(false);
   useEffect(() => {
     const ric = window.requestIdleCallback;
@@ -270,21 +279,15 @@ function Home({ settings, saved, toggle, onBook, toast }) {
   return (
     <div>
       <Hero settings={settings} onBook={onBook} />
-      <ShayariBand settings={settings} />
-      <RequirementSection />
       <CategoriesSection />
       {more && <>
       <Ecosystem />
-      <CardsSection pillKey="pillWhy" id="why" subKey="subWhy" items={CARDS.why} />
       <Showcase saved={saved} toggle={toggle} />
-      <CardsSection pillKey="pillHow" id="how" subKey="subHow" items={CARDS.how} numbered />
-      <CardsSection alt pillKey="pillSafe" id="safe" subKey="subSafe" items={CARDS.safe} extra={<FraudTips />} />
       <Section id="sec-areas"><SectionHead pill={t("pillAreas")} id="areas" sub={svc("note")} /><div className="chiprow">{BLOCKS_FILTER.map((b) => <A key={b} className="areachip" href={"#/buy?block=" + encodeURIComponent(b)}>{b}</A>)}</div></Section>
-      <CardsSection alt pillKey="pillTools" id="tools" subKey="subTools" items={CARDS.tools} links={toolLinks} />
       <VideoSection url={settings.demoYoutubeUrl} />
       <Section id="sec-founder"><FounderCard settings={settings} /></Section>
-      <Section id="sec-deals2"><DealStrip more /></Section>
       <Reviews />
+      <CardsSection pillKey="pillWhy" id="why" subKey="subWhy" items={CARDS.why} />
       <WelcomeCard onBook={onBook} />
       <Newsletter toast={toast} />
       <CtaBand onBook={onBook} />

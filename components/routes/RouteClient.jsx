@@ -1,19 +1,32 @@
 "use client";
 import React from "react";
+import dynamic from "next/dynamic";
 import { useApp } from "@/components/AppShell";
 import { useLang } from "@/components/core/lang";
 import { LANG_NOW } from "@/lib/i18n";
 import { Home, BuyPage, DetailPage, ToolsPage, NotFound } from "@/components/pages/PropertyPages";
-import { BuyRequestPage } from "@/components/forms/BuyRequest";
-import { SellPage, TrackPage } from "@/components/forms/Sell";
-import { RentPage } from "@/components/forms/Rent";
-import { FaqPage, LegalPage, AboutPage, HowPage, CategoriesPage, SavedPage, ContactPage } from "@/components/pages/MorePages";
-import { SuccessPage } from "@/components/pages/MorePages2";
-import { LoginPage, DashboardPage } from "@/components/pages/Account";
-import { AdminPage } from "@/components/admin/Admin";
 import { BackBar } from "@/components/layout/Misc";
 import { getDb, hydrateStore } from "@/lib/app/store";
-import { allProps } from "@/components/admin/Admin";
+import { allProps } from "@/lib/app/live";
+
+// Every route loads only its own code (the admin, forms and info pages are separate chunks), so the first page opens much faster.
+const Skel = () => <div className="wrap rt-skel" aria-busy="true"><div className="sk sk-h" /><div className="sk sk-p" /><div className="sk-grid"><div className="sk sk-c" /><div className="sk sk-c" /><div className="sk sk-c" /></div></div>;
+const BuyRequestPage = dynamic(() => import("@/components/forms/BuyRequest").then((m) => m.BuyRequestPage), { loading: Skel });
+const SellPage = dynamic(() => import("@/components/forms/Sell").then((m) => m.SellPage), { loading: Skel });
+const TrackPage = dynamic(() => import("@/components/forms/Sell").then((m) => m.TrackPage), { loading: Skel });
+const RentPage = dynamic(() => import("@/components/forms/Rent").then((m) => m.RentPage), { loading: Skel });
+const FaqPage = dynamic(() => import("@/components/pages/MorePages").then((m) => m.FaqPage), { loading: Skel });
+const LegalPage = dynamic(() => import("@/components/pages/MorePages").then((m) => m.LegalPage), { loading: Skel });
+const AboutPage = dynamic(() => import("@/components/pages/MorePages").then((m) => m.AboutPage), { loading: Skel });
+const HowPage = dynamic(() => import("@/components/pages/MorePages").then((m) => m.HowPage), { loading: Skel });
+const SafetyPage = dynamic(() => import("@/components/pages/MorePages").then((m) => m.SafetyPage), { loading: Skel });
+const CategoriesPage = dynamic(() => import("@/components/pages/MorePages").then((m) => m.CategoriesPage), { loading: Skel });
+const SavedPage = dynamic(() => import("@/components/pages/MorePages").then((m) => m.SavedPage), { loading: Skel });
+const ContactPage = dynamic(() => import("@/components/pages/MorePages").then((m) => m.ContactPage), { loading: Skel });
+const SuccessPage = dynamic(() => import("@/components/pages/MorePages2").then((m) => m.SuccessPage), { loading: Skel });
+const LoginPage = dynamic(() => import("@/components/pages/Account").then((m) => m.LoginPage), { loading: Skel });
+const DashboardPage = dynamic(() => import("@/components/pages/Account").then((m) => m.DashboardPage), { loading: Skel });
+const AdminPage = dynamic(() => import("@/components/admin/Admin").then((m) => m.AdminPage), { loading: Skel });
 
 // One client entry for every route: it turns the Next.js route into the props the original pages expect.
 export function RouteClient({ name, parts = [], params = {}, slug = "", initial }) {
@@ -38,6 +51,7 @@ export function RouteClient({ name, parts = [], params = {}, slug = "", initial 
     case "legal": page = <LegalPage route={route} />; break;
     case "about": page = <AboutPage settings={settings} />; break;
     case "how-it-works": page = <HowPage route={route} />; break;
+    case "safety": page = <SafetyPage />; break;
     case "categories": page = <CategoriesPage />; break;
     case "saved": page = <SavedPage saved={saved} toggle={toggle} />; break;
     case "contact": page = <ContactPage settings={settings} toast={toast} />; break;

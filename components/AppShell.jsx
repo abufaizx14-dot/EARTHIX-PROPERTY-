@@ -3,6 +3,7 @@ import React, { createContext, startTransition, useCallback, useContext, useEffe
 import { usePathname, useRouter } from "next/navigation";
 import { LangCtx, makeT } from "@/components/core/lang";
 import { LANGS, LANG_IDX, BRAND, BRAND_TAG, IMG, applyBrand } from "@/lib/app/constants";
+import { applyTheme } from "@/lib/app/theme";
 import { T, tr, LANG_NOW } from "@/lib/i18n";
 import { getDb, saveDb, hydrateStore, loadSavedFromDevice } from "@/lib/app/store";
 import { setRouter } from "@/lib/app/nav";
@@ -12,15 +13,18 @@ import { loadFonts } from "@/lib/app/head";
 import { Navbar } from "@/components/layout/Header";
 import { Footer, MeetingModal } from "@/components/pages/MorePages2";
 import { EnquiryModal, Floating } from "@/components/forms/Enquiry";
-import { OfflineBanner } from "@/components/admin/Admin";
-import { CookieBanner } from "@/components/pages/Account";
+import { OfflineBanner } from "@/components/layout/OfflineBanner";
+import { ConsentManager } from "@/components/layout/ConsentManager";
+import { PwaInstall } from "@/components/layout/PwaInstall";
+import { ErrorWatch } from "@/components/layout/ErrorWatch";
+import { setLocaleCookie } from "@/lib/app/consent";
 import { InfoHost } from "@/components/home/Info";
 import { MediaViewerHost } from "@/components/property/PropertyCard";
 import { PickerHost, } from "@/components/forms/FormKit";
 import { useCardFx } from "@/components/home/Ecosystem";
 import { openMeeting } from "@/components/core/Logo";
 import { ErrorBoundary } from "@/components/layout/ErrorBoundary";
-import { HOME_ACTIVE } from "@/components/forms/BuyRequest";
+import { HOME_ACTIVE } from "@/components/forms/hints";
 
 const AppCtx = createContext(null);
 export const useApp = () => useContext(AppCtx);
@@ -43,7 +47,7 @@ function Inner({ lang, initial, children }) {
   const t = useMemo(() => makeT(lang), [lang, brandKey]);
   const setLang = useCallback((l) => {
     if (!LANGS.includes(l)) return;
-    try { document.cookie = "NEXT_LOCALE=" + l + ";path=/;max-age=31536000;samesite=lax"; } catch (e) { /* ignore */ }
+    setLocaleCookie(l); // only written when the visitor agreed to preferences (DPDP)
     const rest = (window.location.pathname.split("/").slice(2).join("/"));
     startTransition(() => router.push("/" + l + (rest ? "/" + rest : "") + window.location.search));
   }, [router]);
@@ -74,6 +78,10 @@ function Inner({ lang, initial, children }) {
     return () => { try { sub.subscription.unsubscribe(); } catch (e) { /* ignore */ } };
   }, []);
   useEffect(() => { loadFonts(lang); }, [lang]);
+  // when the visitor says yes to preferences, keep the saved list that is already in memory on the device; when they say no, it was wiped by setConsent
+  useEffect(() => { const f = () => { const d = getDb(); saveDb(d); setDb({ ...d }); }; window.addEventListener("pm-consent", f); return () => window.removeEventListener("pm-consent", f); }, []);
+  const themeSig = JSON.stringify((settings && settings.theme) || null);
+  useEffect(() => { applyTheme(settings && settings.theme); }, [themeSig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const seg = pathname.split("/")[2] || "home";
     document.documentElement.setAttribute("data-page", seg === "properties" ? "buy" : seg);
@@ -104,7 +112,9 @@ function Inner({ lang, initial, children }) {
         <EnquiryModal settings={settings} toast={toast} />
         <MediaViewerHost />
         <Floating settings={settings} />
-        <CookieBanner />
+        <ConsentManager />
+        <PwaInstall />
+        <ErrorWatch />
         {msg && <div className="toast" role="status">{tr(msg)}</div>}
       </AppCtx.Provider>
     </LangCtx.Provider>

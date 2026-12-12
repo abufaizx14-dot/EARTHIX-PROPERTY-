@@ -15,19 +15,24 @@ import { waText } from "@/components/layout/Misc";
 import { DOCS, DOC_NOTE, Field } from "@/components/forms/Meeting";
 import { CARDS } from "@/components/home/Ecosystem";
 import { getDb, saveDb } from "@/lib/app/store";
-import { allProps } from "@/components/admin/Admin";
+import { allProps } from "@/lib/app/live";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { MOBILE_RE, cleanMobile } from "@/lib/app/helpers";
 import { REMOTE, submitRemote } from "@/lib/app/backend";
 import { QUEUED_MSG } from "@/lib/app/backend";
-import { ex, hint } from "@/components/forms/BuyRequest";
+import { ex, hint } from "@/components/forms/hints";
 import { A } from "@/components/core/A";
+import { useConsentGate } from "@/components/forms/ConsentBox";
+import { CookieNotice, PrivacyNotice, RightsForm } from "@/components/pages/PrivacyPages";
+import { consentProof } from "@/lib/app/consent";
+import { CatCard } from "@/components/home/CatCard";
 
 
 const LEGAL = {
   privacy: ["Privacy", "We collect only the details you type into our forms (name, mobile, requirement). They are never published and are shared only with matched, verified parties after a meeting. No document is uploaded to this website."],
   terms: ["Terms", "Earthix Property is a broker-facilitated matchmaking service for Saharsa district. Listings shown are showcase examples. Our commission is told in writing before negotiation. Never pay advance money to see a property."],
-  cookies: ["Cookies", "This site stores your language, saved properties and form data in your browser's local storage so it works without an account. No advertising cookies are used."],
+  cookies: ["Cookies", "Your language and saved properties are kept on this device only after you agree in Privacy settings. No advertising or tracking cookies are used."],
+  rights: ["Your data rights", ""],
   disclaimer: ["Disclaimer", "Local land units vary; confirm with the amin or registry office. Images are illustrative and not photos of the actual listing. Check land records at the Bihar Bhumi portal before any deal."],
 };
 
@@ -49,9 +54,9 @@ function LegalPage({ route }) {
   const tab = LEGAL[route.params.tab] ? route.params.tab : "privacy";
   return (
     <div className="wrap" style={{ maxWidth: 680, paddingBottom: 48 }}>
-      <PageHead pill="Legal" plain={LEGAL[tab][0] + " "} hl="notice." />
+      <PageHead pill="Legal" plain={LEGAL[tab][0] + " "} hl={tab === "rights" ? "form." : "notice."} />
       <div className="chiprow" style={{ marginBottom: 16 }}>{Object.keys(LEGAL).map((k) => <A key={k} className="areachip" aria-current={k === tab} style={k === tab ? { background: "var(--teal-soft)" } : null} href={"#/legal?tab=" + k}>{tr(LEGAL[k][0])}</A>)}</div>
-      <div className="card"><p className="cb">{tr(LEGAL[tab][1])}</p>{tab === "disclaimer" && <A href={LAND_RECORDS_URL} target="_blank" rel="noopener noreferrer" style={{ color: "var(--teal)", fontWeight: 600 }}>{tr("Bihar Bhumi ↗")}</A>}</div>
+      {tab === "privacy" ? <PrivacyNotice /> : tab === "cookies" ? <CookieNotice /> : tab === "rights" ? <RightsForm /> : <div className="card"><p className="cb">{tr(LEGAL[tab][1])}</p>{tab === "disclaimer" && <A href={LAND_RECORDS_URL} target="_blank" rel="noopener noreferrer" style={{ color: "var(--teal)", fontWeight: 600 }}>{tr("Bihar Bhumi ↗")}</A>}</div>}
     </div>
   );
 }
@@ -87,11 +92,11 @@ function FounderCard({ settings }) {
   const [ref, on] = useRevealOnce(0.3);
   const text = String(brandSwap(F.note[i], i) || "").trim();
   const n = Array.from(text).length;
-  const START = 1.3;
-  const ms = Math.max(14, Math.min(45, 5200 / Math.max(1, n)));
+  const START = 0.5;
+  const ms = Math.max(3, Math.min(14, 2200 / Math.max(1, n))); // the message types out in about 2 seconds
   const sd = (START + (n * ms) / 1000 + 0.3).toFixed(2) + "s";
   return (
-    <section ref={ref} className={"fnd" + (on ? " in" : "")} aria-label={L("Message from the Founder", "संस्थापक का संदेश", "بانی کا پیغام")}>
+    <section ref={ref} className={"fnd" + (on ? " in" : "") + (F.photo ? "" : " nophoto")} aria-label={L("Message from the Founder", "संस्थापक का संदेश", "بانی کا پیغام")}>
       <div className="fnd-ph">
         {F.photo ? <img src={F.photo} alt={F.name[i]} loading="lazy" /> : <div className="fnd-ini" aria-hidden="true">{rvInitial(F.name[0])}</div>}
         
@@ -168,12 +173,33 @@ function HowPage({ route }) {
   );
 }
 
+function SafetyPage() {
+  const { lang, t } = useLang();
+  return (
+    <div className="wrap" style={{ paddingBottom: 48, maxWidth: 720 }}>
+      <PageHead pill="Safety" plain={t("pillSafe")} hl="" sub={t("subSafe")} />
+      <div className="grid">
+        {CARDS.safe.map(([ic, title, body]) => (
+          <div className="card" key={title}>
+            <span className="tile"><Icon name={ic} size={22} /></span>
+            <h3 className="ct">{trEn(title, lang)}</h3><p className="cb">{trEn(body, lang)}</p>
+          </div>
+        ))}
+      </div>
+      <FraudTips />
+      <p style={{ textAlign: "center", marginTop: 24 }}><A className="btn btn-primary" href="#/contact">{t("navContact")} ›</A></p>
+    </div>
+  );
+}
+
 function CategoriesPage() {
   const { lang } = useLang();
+  const i = LANG_IDX[lang] ?? 0;
+  const GN = { land: ["Land", "ज़मीन", "زمین"], residential: ["Residential", "आवासीय", "رہائشی"], commercial: ["Commercial", "व्यावसायिक", "تجارتی"] };
   return (
     <div className="wrap" style={{ paddingBottom: 48 }}>
       <PageHead pill="Categories" plain="Our " hl="categories." />
-      {Object.keys(GROUPS).map((g) => <div key={g}><h3 className="ct" style={{ textTransform: "capitalize" }}>{g}</h3><div className="tiles">{GROUPS[g].map((s) => <A key={s} className="ctile" href={"#/buy/" + s}><div className="im"><SafeImg src={((getDb().settings.catImages || {})[s]) || IMG.categories[s]} category={s} alt={catName(s, lang)} width={600} height={450} /></div><span>{catName(s, lang)}</span></A>)}</div></div>)}
+      {Object.keys(GROUPS).map((g) => <div key={g}><h3 className="ct cc-gh">{GN[g][i]}</h3><div className="cgrid">{GROUPS[g].map((s) => <CatCard key={s} slug={s} />)}</div></div>)}
     </div>
   );
 }
@@ -190,8 +216,9 @@ function SavedPage({ saved, toggle }) {
 }
 
 function ContactPage({ settings, toast }) {
-  const { t } = useLang();
-  const [f, setF] = useState({ name: "", mobile: "", message: "" }), [err, setErr] = useState({});
+  const { t, lang } = useLang();
+  const [f, setF] = useState({ name: "", mobile: "", message: "", consent: false }), [err, setErr] = useState({});
+  const cg = useConsentGate("message");
   const submit = (e) => {
     e.preventDefault();
     const er = {};
@@ -200,9 +227,11 @@ function ContactPage({ settings, toast }) {
     if (f.message.trim().length < 5) er.message = "Write a short message.";
     setErr(er); if (Object.keys(er).length) return;
     const finish = () => {
-      toast("Message sent"); setF({ name: "", mobile: "", message: "" });
+      toast("Message sent"); setF({ name: "", mobile: "", message: "", consent: false });
     };
-    submitRemote("send_message", { name: f.name.trim(), mobile: f.mobile, message: f.message.trim() }).then((res) => { if (!res.ok) { toast(res.error); return; } finish(); if (res.queued) toast(QUEUED_MSG); });
+    cg.ask(() => {
+      submitRemote("send_message", { name: f.name.trim(), mobile: f.mobile, message: f.message.trim(), consent: consentProof(lang) }).then((res) => { if (!res.ok) { toast(res.error); return; } finish(); if (res.queued) toast(QUEUED_MSG); });
+    });
   };
   const copy = (n) => { try { navigator.clipboard.writeText(n).then(() => toast("Number copied"), () => toast(n)); } catch (e) { toast(n); } };
   return (
@@ -213,14 +242,14 @@ function ContactPage({ settings, toast }) {
         <p className="cb">{pick(settings.address, useLang().lang)}</p>
         <A href={settings.map} target="_blank" rel="noopener noreferrer" style={{ color: "var(--teal)", fontWeight: 600 }}>{tr("Get Directions")} ↗</A>
       </div>
-      <form className="card" onSubmit={submit} noValidate>
+      <form className="card" onSubmit={submit} noValidate onChange={cg.watch}>
         <Field id="c-name" label={tr("Your name")} error={err.name}><input id="c-name" placeholder={ex("name")} className="inp" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field id="c-mobile" hint={hint("mobile")} label={tr("Mobile number")} error={err.mobile}><input id="c-mobile" placeholder={ex("mobile")} className="inp" dir="ltr" inputMode="numeric" value={f.mobile} onChange={(e) => setF({ ...f, mobile: cleanMobile(e.target.value) })} /></Field>
         <Field id="c-msg" hint={hint("msg")} label={tr("Message")} error={err.message}><textarea id="c-msg" placeholder={ex("msg")} className="inp" style={{ height: 100, padding: 12 }} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} /></Field>
-        <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>{tr("Send message")}</button>
+        {cg.on ? cg.render(false, f.name.trim() + " · " + f.mobile) : <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>{tr("Send message")}</button>}
       </form>
     </div>
   );
 }
 
-export { AboutPage, CategoriesPage, ContactPage, FaqPage, FooterMore, FounderCard, FraudTips, HowPage, LEGAL, LegalPage, STEPS, SavedPage, TypeText };
+export { AboutPage, CategoriesPage, ContactPage, FaqPage, FooterMore, FounderCard, FraudTips, HowPage, SafetyPage, LEGAL, LegalPage, STEPS, SavedPage, TypeText };

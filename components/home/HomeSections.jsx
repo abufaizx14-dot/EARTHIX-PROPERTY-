@@ -2,8 +2,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Heading, pick, useLang } from "@/components/core/lang";
 import { BRAND, CATEGORIES, IMG, LANG_IDX } from "@/lib/app/constants";
+import { CatCard, HOME_CATS } from "@/components/home/CatCard";
+import { HeroCard } from "@/components/home/HeroCard";
 import { prefersReducedMotion, useSwipe } from "@/components/core/hooks";
-import { HOME_ACTIVE } from "@/components/forms/BuyRequest";
+import { HOME_ACTIVE } from "@/components/forms/hints";
 import { Icon, SafeImg } from "@/components/core/media";
 import { navigate } from "@/lib/app/nav";
 import { HERO_CATS } from "@/components/core/Logo";
@@ -45,42 +47,124 @@ function HeroSlider({ slides, idxRef }) {
 }
 
 
-// ---------- HERO (pill, H1, subtitle, buttons, meeting link, gold line, chips, THEN slider) ----------
+// ---------- HERO BANNER SLIDER (sits right under the header; admin can add unlimited slides) ----------
+const HERO_THEMES = {
+  orange: ["hsl(calc(var(--hue) + 4) calc(100% * var(--sat)) calc(61.8% * var(--lum)))", "hsl(calc(var(--hue) + 1) calc(81.7% * var(--sat)) calc(50.6% * var(--lum)))"], sunset: ["hsl(calc(var(--hue) - 7) calc(88.4% * var(--sat)) calc(55.9% * var(--lum)))", "hsl(calc(var(--hue) - 12) calc(85.9% * var(--sat)) calc(38.8% * var(--lum)))"], green: ["#2E9E5B", "#14683A"], teal: ["#1FA3A3", "#0E6B78"],
+  navy: ["#3A5BC7", "#1B2F7A"], maroon: ["#B8324F", "#6E1230"], gold: ["#F2B31E", "#C47A0A"], plum: ["#8A4FD0", "#4B2487"],
+};
+const HERO_DEFAULT = [
+  { icon: "🏡", theme: "orange", title: ["Verified land, plots & houses in Saharsa", "सहरसा में सत्यापित ज़मीन, प्लॉट और मकान", "سہرسہ میں تصدیق شدہ زمین، پلاٹ اور مکان"], sub: ["Farmland, road-touch plots, houses and shops, each checked by our admin.", "खेत, रोड-टच प्लॉट, मकान और दुकानें, हर एक हमारे एडमिन द्वारा जाँची हुई।", "کھیت، روڈ ٹچ پلاٹ، مکان اور دکانیں، ہر ایک ہمارے ایڈمن سے جانچی ہوئی۔"], cta: ["Browse properties", "प्रॉपर्टी देखें", "پراپرٹیاں دیکھیں"], href: "#/buy" },
+  { icon: "🤝", theme: "sunset", title: ["Sell privately, never publicly", "निजी तौर पर बेचें, सार्वजनिक नहीं", "نجی طور پر بیچیں، عوامی نہیں"], sub: ["Your name, number and papers never go on a public board.", "आपका नाम, नंबर और काग़ज़ात कभी सार्वजनिक नहीं होते।", "آپ کا نام، نمبر اور کاغذات کبھی عوامی نہیں ہوتے۔"], cta: ["Sell property", "प्रॉपर्टी बेचें", "پراپرٹی بیچیں"], href: "#/sell" },
+  { icon: "🔑", theme: "teal", title: ["Rent a home, shop or hostel", "किराए पर घर, दुकान या हॉस्टल", "کرائے پر گھر، دکان یا ہاسٹل"], sub: ["Tell us what you need. We match it privately.", "बताइए आपको क्या चाहिए। हम निजी तौर पर मिलान करेंगे।", "بتائیں آپ کو کیا چاہیے۔ ہم نجی طور پر ملاپ کریں گے۔"], cta: ["Rent property", "किराए की प्रॉपर्टी", "کرائے کی پراپرٹی"], href: "#/rent" },
+  { icon: "💰", theme: "gold", title: ["Commission told upfront", "कमीशन पहले ही बताया जाता है", "کمیشن پہلے ہی بتایا جاتا ہے"], sub: ["No hidden charge. You hear the figure before any talk begins.", "कोई छिपा शुल्क नहीं। बात शुरू होने से पहले रकम बता दी जाती है।", "کوئی چھپا چارج نہیں۔ بات شروع ہونے سے پہلے رقم بتا دی جاتی ہے۔"], cta: ["How it works", "यह कैसे काम करता है", "یہ کیسے کام کرتا ہے"], href: "#/how-it-works" },
+  { icon: "📅", theme: "navy", title: ["Book a free meeting", "मुफ़्त मीटिंग बुक करें", "مفت میٹنگ بک کریں"], sub: ["Come with copies of your papers. No advance money, ever.", "काग़ज़ों की कॉपी लेकर आइए। कभी कोई एडवांस नहीं।", "کاغذات کی کاپی لے کر آئیں۔ کبھی کوئی ایڈوانس نہیں۔"], cta: ["Book a meeting", "मीटिंग बुक करें", "میٹنگ بک کریں"], href: "#/book-meeting" },
+  { icon: "🛡️", theme: "green", title: ["Admin-verified listings", "एडमिन द्वारा सत्यापित लिस्टिंग", "ایڈمن سے تصدیق شدہ لسٹنگ"], sub: ["Every listing is checked for documents before it is shown.", "हर लिस्टिंग दिखाने से पहले उसके काग़ज़ जाँचे जाते हैं।", "ہر لسٹنگ دکھانے سے پہلے اس کے کاغذات جانچے جاتے ہیں۔"], cta: ["See verified listings", "सत्यापित लिस्टिंग देखें", "تصدیق شدہ لسٹنگ دیکھیں"], href: "#/buy?verified=1" },
+  { icon: "🔒", theme: "plum", title: ["Your details stay private", "आपकी जानकारी निजी रहती है", "آپ کی تفصیلات نجی رہتی ہیں"], sub: ["Introductions happen only after both sides say yes.", "परिचय तभी होता है जब दोनों पक्ष हाँ कहें।", "تعارف تبھی ہوتا ہے جب دونوں فریق ہاں کہیں۔"], cta: ["Track my request", "मेरा अनुरोध ट्रैक करें", "میری درخواست ٹریک کریں"], href: "#/track" },
+  { icon: "🧮", theme: "maroon", title: ["Free EMI & unit tools", "मुफ़्त EMI और यूनिट टूल्स", "مفت EMI اور یونٹ ٹولز"], sub: ["Convert katha, bigha and sq ft, and plan your loan in seconds.", "कट्ठा, बीघा और वर्ग फ़ुट बदलें, और लोन का हिसाब सेकंडों में लगाएँ।", "کٹھا، بیگھا اور مربع فٹ بدلیں، اور لون کا حساب سیکنڈوں میں لگائیں۔"], cta: ["Open tools", "टूल्स खोलें", "ٹولز کھولیں"], href: "#/tools" },
+];
+// Admin slides (objects) win; old photo-only settings (strings) and missing data fall back to the 8 defaults.
+function heroList(raw) {
+  const out = (Array.isArray(raw) ? raw : []).filter((x) => x && typeof x === "object" && x.on !== false && (x.img || (x.title && x.title.some && x.title.some(Boolean))));
+  return out.length ? out : HERO_DEFAULT;
+}
+function HeroBanner({ slides, onBook }) {
+  const { lang } = useLang();
+  const list = heroList(slides);
+  const n = list.length;
+  const rtl = typeof document !== "undefined" && isRtl();
+  const [i, setI] = useState(0);
+  const [drag, setDrag] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const paused = useRef(false), st = useRef(null), box = useRef(null);
+  const cur = i >= n ? 0 : i;
+  const go = useCallback((d) => setI((v) => ((v >= n ? 0 : v) + d + n) % n), [n]);
+  useEffect(() => {
+    if (n < 2 || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return undefined;
+    const id = setInterval(() => { if (!paused.current && HOME_ACTIVE.v && !document.hidden) go(1); }, 5200);
+    return () => clearInterval(id);
+  }, [go, n]);
+  const down = (e) => { if (e.pointerType === "mouse" && e.button !== 0) return; st.current = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, on: false }; paused.current = true; };
+  const move = (e) => {
+    const s = st.current; if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.on && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { s.on = true; setDragging(true); try { box.current.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } }
+    if (s.on) setDrag(n > 1 ? dx : dx * 0.2);
+  };
+  const end = (e) => {
+    const s = st.current; st.current = null; paused.current = false;
+    if (!s || !s.on) return;
+    const dx = e.clientX - s.x, fast = Math.abs(dx) / Math.max(1, Date.now() - s.t) > 0.45;
+    setDragging(false); setDrag(0);
+    if (n > 1 && (Math.abs(dx) > 55 || (fast && Math.abs(dx) > 24))) go(((dx < 0) !== rtl) ? 1 : -1);
+  };
+  const open = (e, href) => { if (href === "#/book-meeting" && onBook) { e.preventDefault(); onBook(); } };
+  const cta = (s) => { const v = pick(s.cta, lang); return v || ""; };
+  return (
+    <section className="hbn" aria-roledescription="carousel" aria-label="Highlights" onMouseEnter={() => { paused.current = true; }} onMouseLeave={() => { paused.current = false; }}>
+      <div className="hbn-view" ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+        <div className="hbn-track" style={{ transform: "translateX(calc(" + (rtl ? cur : -cur) * 100 + "% + " + drag + "px))", transition: dragging ? "none" : undefined }}>
+          {list.map((s, k) => {
+            const g = HERO_THEMES[s.theme] || HERO_THEMES.orange;
+            return (
+              <div className={"hbn-slide" + (s.img ? " ph" : "")} key={k} role="group" aria-roledescription="slide" aria-label={(k + 1) + " / " + n} aria-hidden={k !== cur} style={s.img ? undefined : { background: "linear-gradient(135deg," + g[0] + "," + g[1] + ")" }}>
+                {s.img ? <><SafeImg src={s.img} category="plots" alt="" width={1200} height={700} eager={k === 0} /><i className="hbn-ov" /></> : <><i className="hbn-c1" /><i className="hbn-c2" /></>}
+                <div className="hbn-body">
+                  {s.icon ? <span className="hbn-ic" aria-hidden="true">{s.icon}</span> : null}
+                  <div className="hbn-tx">
+                    <h2 className="hbn-t">{pick(s.title, lang)}</h2>
+                    {pick(s.sub, lang) ? <p className="hbn-s">{pick(s.sub, lang)}</p> : null}
+                  </div>
+                </div>
+                {cta(s) && s.href ? <A className="hbn-cta" href={s.href} tabIndex={k === cur ? 0 : -1} onClick={(e) => open(e, s.href)}>{cta(s)} <span aria-hidden="true">›</span></A> : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <span className="hbn-count" aria-live="off">{cur + 1}/{n}</span>
+      {n > 1 && <button type="button" className="hbn-arr l" aria-label="Previous" onClick={() => go(rtl ? 1 : -1)}>{rtl ? "›" : "‹"}</button>}
+      {n > 1 && <button type="button" className="hbn-arr r" aria-label="Next" onClick={() => go(rtl ? -1 : 1)}>{rtl ? "‹" : "›"}</button>}
+      {n > 1 && n <= 12 && <div className="hbn-dots">{list.map((s, k) => <button type="button" key={k} className={k === cur ? "on" : ""} aria-label={"Slide " + (k + 1)} onClick={() => setI(k)} />)}</div>}
+    </section>
+  );
+}
+
+
+// ---------- HERO (banner slider first, then pill, H1, subtitle, buttons, meeting link, gold line, chips) ----------
+
+// ---------- HERO ACTIONS: the Buy / Sell / Rent / Book-a-meeting choices, shown right under the hero slides ----------
+function HeroActions({ onBook }) {
+  const { lang, t } = useLang();
+  const L = (en, hi, ur) => [en, hi, ur][LANG_IDX[lang] ?? 0];
+  const cards = [
+    ["#/buy", "home", t("buyProperty"), L("Browse verified land, plots and houses, or tell us what you need.", "सत्यापित ज़मीन, प्लॉट और मकान देखें, या अपनी ज़रूरत बताएँ।", "تصدیق شدہ زمین، پلاٹ اور مکان دیکھیں، یا اپنی ضرورت بتائیں۔")],
+    ["#/sell", "rupee", t("sellProperty"), L("Share a few details and we find buyers privately.", "कुछ जानकारी दें, हम निजी तौर पर ख़रीदार ढूँढेंगे।", "کچھ معلومات دیں، ہم نجی طور پر خریدار ڈھونڈیں گے۔")],
+    ["#/rent", "users", t("rentProperty"), L("Give a property on rent, or find one to rent.", "किराये पर प्रॉपर्टी दें या किराये के लिए ढूँढें।", "کرائے پر پراپرٹی دیں یا کرائے کے لیے ڈھونڈیں۔")],
+  ];
+  return (
+    <section className="hact wrap" aria-label={L("Get started", "शुरू करें", "شروع کریں")}>
+      <div className="hact-head">
+        <span className="hact-kicker">{L("Get started", "शुरू करें", "شروع کریں")}</span>
+        <h2>{L("What would you like to do?", "आप क्या करना चाहते हैं?", "آپ کیا کرنا چاہتے ہیں؟")}</h2>
+        <p>{L("Pick one. It takes about a minute and nothing is published.", "एक चुनें। करीब एक मिनट लगता है और कुछ भी सार्वजनिक नहीं होता।", "ایک چنیں۔ تقریباً ایک منٹ لگتا ہے اور کچھ بھی عام نہیں ہوتا۔")}</p>
+      </div>
+      <div className="hact-grid">
+        {cards.map(([href, ic, title, sub]) => <A key={href} className="hact-card" href={href}><span className="hact-ic" aria-hidden="true"><Icon name={ic} size={24} /></span><span className="hact-tx"><b>{title}</b><small>{sub}</small></span><span className="hact-go" aria-hidden="true">›</span></A>)}
+        <button type="button" className="hact-card meet" onClick={onBook}><span className="hact-ic" aria-hidden="true"><Icon name="calendar" size={24} /></span><span className="hact-tx"><b>{t("bookMeeting")}</b><small>{L("Free first meeting · No advance money", "पहली मीटिंग मुफ़्त · कोई एडवांस नहीं", "پہلی ملاقات مفت · کوئی ایڈوانس نہیں")}</small></span><span className="hact-go" aria-hidden="true">›</span></button>
+      </div>
+    </section>
+  );
+}
+
 function Hero({ settings, onBook }) {
   const { t } = useLang();
-  const idx = useRef(0);
-  const touch = useRef({ x: 0, moved: false });
-  const openHero = (e) => {
-    if (touch.current.moved) return;
-    const el = e.target && e.target.closest ? e.target : null;
-    if (!el || el.closest("a,button,input,select,textarea,label,summary")) return;
-    navigate(el.closest(".slider") ? "#/buy/" + HERO_CATS[idx.current % HERO_CATS.length] : "#/buy");
-  };
+  // The empty hero area no longer opens the Buy page when tapped: touching the screen while scrolling used to open it by accident. Only real buttons and links navigate.
   return (
-    <div className="hero-click" role="group" aria-label={t("browse")} tabIndex={0} onClick={openHero}
-      onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) navigate("#/buy"); }}
-      onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, moved: false }; }}
-      onTouchMove={(e) => { if (Math.abs(e.touches[0].clientX - touch.current.x) > 12) touch.current.moved = true; }}
-      onTouchEnd={() => { setTimeout(() => { touch.current.moved = false; }, 350); }}>
-      <section className="hero">
-        <div className="orbs" aria-hidden="true"><i /><i /><i /></div>
-        <span className="pill up">{svc("badge")}</span>
-        <Heading id="hero" level={1} />
-        <p className="sub">{t("heroSub")}</p>
-        <div className="row">
-          <A className="btn btn-outline" href="#/buy">{t("buyProperty")}</A>
-          <A className="btn btn-primary" href="#/sell">{t("sellProperty")} ›</A>
-          <A className="btn btn-outline rentbtn" href="#/rent">{t("rentProperty")} ›</A>
-        </div>
-        <p style={{ margin: "14px 0 0" }}><button type="button" className="btn btn-link" onClick={onBook}><Icon name="calendar" size={18} />{t("bookMeeting")}</button></p>
-        <p className="goldline">{t("heroLine")}</p>
-        <p className="svcnote"><span className="dot" aria-hidden="true" /><span>{svc("note")}</span></p>
-        <div className="chips">
-          {[["lock", "chipPrivate", "Nothing is published"], ["rupee", "chipCommission", "Commission told upfront"], ["shield", "chipVerified", "Admin-verified listings"]].map(([ic, k, key]) => <button type="button" className="chip chipbtn" key={k} aria-haspopup="dialog" onClick={() => openInfo(key)}><b><Icon name={ic} size={16} /></b>{t(k)}</button>)}
-        </div>
-        <HeroExtras />
-      </section>
-      <HeroSlider slides={settings.heroSlides} idxRef={idx} />
+    <div className="hero-click" role="group" aria-label={t("browse")}>
+      <HeroCard settings={settings} onBook={onBook} />
+      <HeroBanner slides={settings.heroSlides} onBook={onBook} />
+      <HeroActions onBook={onBook} />
+      <section className="hero-x"><HeroExtras /></section>
     </div>
   );
 }
@@ -142,26 +226,26 @@ function SectionHead({ pill, id, sub }) {
 
 function CategoriesSection() {
   const { lang, t } = useLang();
+  const i = LANG_IDX[lang] ?? 0;
+  const more = CATEGORIES.length - HOME_CATS.length;
   return (
     <section className="sec" id="sec-categories">
       <div className="wrap">
         <SectionHead pill={t("pillCats")} id="cats" />
-        <div className="tiles">
-          {CATEGORIES.map((c) => (
-            <A key={c.slug} className="ctile" href={"#/buy/" + c.slug}>
-              <div className="im"><SafeImg src={((getDb().settings.catImages || {})[c.slug]) || IMG.categories[c.slug]} category={c.slug} alt={c.name[LANG_IDX[lang]]} width={600} height={450} /></div>
-              <span>{c.name[LANG_IDX[lang]]}</span>
-            </A>
-          ))}
+        <div className="cgrid">
+          {HOME_CATS.map((s) => <CatCard key={s} slug={s} />)}
         </div>
-        <div className="stack">
-          <A className="btn btn-outline" href="#/categories">{t("viewAllCats")} ›</A>
-          <A className="card" style={{ display: "flex", alignItems: "center", gap: 12, padding: 16 }} href="#/sell"><span className="tile"><Icon name="rupee" /></span><b style={{ color: "var(--ink)" }}>{t("wantSell")} ›</b></A>
-          <A className="card" style={{ display: "flex", alignItems: "center", gap: 12, padding: 16 }} href="#/rent"><span className="tile"><Icon name="home" /></span><b style={{ color: "var(--ink)" }}>{t("wantRent")} ›</b></A>
+        <A className="cc-all" href="#/categories">
+          <span className="cc-all-t"><b>{t("viewAllCats")}</b><small>{["+" + more + " more categories — land, homes, shops, hostels and more", "+" + more + " और श्रेणियाँ — ज़मीन, मकान, दुकान, हॉस्टल और बहुत कुछ", "+" + more + " مزید زمرے — زمین، مکان، دکان، ہوسٹل اور بہت کچھ"][i]}</small></span>
+          <span className="cc-all-go" aria-hidden="true">›</span>
+        </A>
+        <div className="cc-ctas">
+          <A className="cc-cta" href="#/sell"><span className="tile"><Icon name="rupee" /></span><b>{t("wantSell")}</b><i aria-hidden="true">›</i></A>
+          <A className="cc-cta" href="#/rent"><span className="tile"><Icon name="home" /></span><b>{t("wantRent")}</b><i aria-hidden="true">›</i></A>
         </div>
       </div>
     </section>
   );
 }
 
-export { CategoriesSection, Hero, HeroSlider, SH_BUBS, SectionHead, ShayariBand, shWords };
+export { CategoriesSection, HERO_DEFAULT, HERO_THEMES, Hero, HeroBanner, HeroSlider, SH_BUBS, SectionHead, heroList, ShayariBand, shWords };
