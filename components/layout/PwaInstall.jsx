@@ -99,6 +99,7 @@ function PwaInstall() {
               <div><h2 id="pwa-h">{T("Add Earthix Property to your Home Screen", "Earthix Property को होम स्क्रीन पर जोड़ें", "Earthix Property کو ہوم اسکرین پر شامل کریں")}</h2>
                 <p>{T("Opens like an app. No download from a store.", "ऐप की तरह खुलता है। स्टोर से डाउनलोड नहीं।", "ایپ کی طرح کھلتی ہے۔ اسٹور سے ڈاؤن لوڈ نہیں۔")}</p></div>
             </div>
+            {mode !== "ios" ? <p className="pwa-note">{T("Some phones (Xiaomi, Redmi, Poco, Oppo, Vivo) show \"Risks may exist\" for every app that is not from the Play Store. This site asks for no special permission. Tap Continue or Open and it works normally.", "कुछ फोन (Xiaomi, Redmi, Poco, Oppo, Vivo) Play Store के बाहर के हर ऐप पर \"Risks may exist\" दिखाते हैं। यह साइट कोई खास अनुमति नहीं माँगती। Continue या Open दबाएँ, सब सामान्य चलेगा।", "کچھ فون (Xiaomi, Redmi, Poco, Oppo, Vivo) Play Store سے باہر کی ہر ایپ پر \"Risks may exist\" دکھاتے ہیں۔ یہ سائٹ کوئی خاص اجازت نہیں مانگتی۔ Continue یا Open دبائیں، سب معمول کے مطابق چلے گا۔")}</p> : null}
             {mode === "ios" ? (
               <ol className="pwa-steps">
                 <li><span className="n">1</span><span>{T("Tap the Share button", "Share बटन दबाएँ", "Share بٹن دبائیں")} <ShareGlyph /> {T("at the bottom of Safari.", "(Safari के नीचे)।", "(Safari کے نیچے)۔")}</span></li>

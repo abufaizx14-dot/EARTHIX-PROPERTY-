@@ -1,4 +1,5 @@
 "use client";
+import { DONE_ERR, DoneCard } from "@/components/admin/AdminUi";
 import React, { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { LangCtx, makeT } from "@/components/core/lang";
@@ -52,7 +53,11 @@ function Inner({ lang, initial, children }) {
     startTransition(() => router.push("/" + l + (rest ? "/" + rest : "") + window.location.search));
   }, [router]);
   const ctx = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
-  const toast = useCallback((m) => { setMsg(m); setTimeout(() => setMsg(""), 2600); }, []);
+  const [done, setDone] = useState(null);
+  const toast = useCallback((m) => {
+    if (/\/admin(\/|$)/.test(window.location.pathname)) { setDone({ m, k: DONE_ERR.test(String(m)) ? "err" : "ok", n: Date.now() }); return; }
+    setMsg(m); setTimeout(() => setMsg(""), 2600);
+  }, []);
   const toggle = useCallback((id) => {
     const cur = getDb(); const s = cur.saved || [];
     cur.saved = s.includes(id) ? s.filter((x) => x !== id) : s.concat(id);
@@ -116,6 +121,7 @@ function Inner({ lang, initial, children }) {
         <PwaInstall />
         <ErrorWatch />
         {msg && <div className="toast" role="status">{tr(msg)}</div>}
+        <DoneCard d={done} onClose={() => setDone(null)} />
       </AppCtx.Provider>
     </LangCtx.Provider>
   );

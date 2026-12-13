@@ -18,15 +18,15 @@ export default async function LocaleLayout({ children, params }) {
   const initial = await getPublicData();
   if (initial.settings) applyBrand(initial.settings);
   return (
-    <html lang={locale} dir={locale === "ur" ? "rtl" : "ltr"} style={themeVars(initial.settings && initial.settings.theme)}>
+    <html lang={locale} dir="ltr" style={themeVars(initial.settings && initial.settings.theme)}>
       <head>
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-title" content="Earthix" />
+        <meta name="apple-mobile-web-app-title" content="Earthix Property" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="theme-color" content={themeColor(initial.settings && initial.settings.theme)} />
+        <meta name="theme-color" content={"#ffffff"} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href={fontHref("en")} />

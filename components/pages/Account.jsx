@@ -28,7 +28,7 @@ function LoginPage({ onLogin, toast }) {
   const [email, setEmail] = useState(""), [name, setName] = useState(""), [otp, setOtp] = useState(""), [err, setErr] = useState(""), [ost, setOst] = useState("idle"); // ost drives the OTP box animation
   const [left, setLeft] = useState(0), [tries, setTries] = useState(0), [lock, setLock] = useState(0), [busy, setBusy] = useState(false);
   const em = email.trim().toLowerCase();
-  useEffect(() => { const s = getDb().session; if (s && s.role === "user") { NAV.stack.pop(); navigate("#/"); } }, []);
+  useEffect(() => { const s = getDb().session; if (s && s.role === "user") { NAV.stack.pop(); navigate("#/"); } else if (s && s.role === "admin") { NAV.stack.pop(); navigate("#/admin"); } }, []);
   useEffect(() => {
     if (left <= 0) return undefined;
     const id = setTimeout(() => setLeft((v) => v - 1), 1000);

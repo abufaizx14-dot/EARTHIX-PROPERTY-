@@ -8,6 +8,7 @@ import { sceneDataUrl, sceneKey, sceneUrl } from "@/components/core/scenes";
 
 // ---------- ICONS (line icons, stroke 1.75) ----------
 const ICON_PATHS = {
+  upload: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
   lock: "M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z",
   rupee: "M7 5h10M7 9h10M7 5c5 0 7 2 7 4s-2 4-7 4l7 7",
   shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4",

@@ -8,7 +8,7 @@ import { A } from "@/components/core/A";
 
 // ---------- DPDP consent banner + privacy settings ----------
 // Rules it follows: nothing optional is stored before a clear choice; "Only necessary" is as easy and as visible as "Accept";
-// the banner never closes by itself; the choice can be changed or withdrawn at any time from the footer ("Privacy settings").
+// with no answer for 30 seconds it closes and counts as "reject all" (silence is never a yes); the choice can be changed or withdrawn at any time from the footer ("Privacy settings").
 function ConsentManager() {
   const { lang } = useLang();
   const [ready, setReady] = useState(false);
@@ -55,14 +55,26 @@ function ConsentManager() {
     );
   }
   if (rec) return null;
+  return <CookieBar T={T} save={save} />;
+}
+
+function CookieBar({ T, save }) {
+  // No answer for 30 seconds: the card closes by itself and counts as "reject all" (only what the site needs). Silence is never a yes.
+  useEffect(() => {
+    const end = Date.now() + 30000; // a real deadline, so a phone that pauses timers in the background still closes it on time
+    const check = () => { if (Date.now() >= end) save(false, "timeout"); };
+    const id = setInterval(check, 500);
+    document.addEventListener("visibilitychange", check);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", check); };
+  }, [save]);
   return (
-    <div className="cm-bar" role="region" aria-label={T("Privacy choices", "प्राइवेसी की पसंद", "پرائیویسی کے انتخابات")}>
-      <p><b>{T("Your data, your choice.", "आपका डेटा, आपकी मर्ज़ी।", "آپ کا ڈیٹا، آپ کی مرضی۔")}</b> {T("We keep only what the site needs to work. With your OK we also remember your language and saved properties on this device. No ads, no tracking, no selling of data.", "हम सिर्फ़ वही रखते हैं जो साइट चलाने के लिए ज़रूरी है। आपकी अनुमति से हम इस डिवाइस पर आपकी भाषा और सेव की हुई प्रॉपर्टी भी याद रखते हैं। कोई विज्ञापन, ट्रैकिंग या डेटा बिक्री नहीं।", "ہم صرف وہی رکھتے ہیں جو سائٹ چلانے کے لیے ضروری ہے۔ آپ کی اجازت سے ہم اس ڈیوائس پر آپ کی زبان اور محفوظ کی ہوئی پراپرٹیاں بھی یاد رکھتے ہیں۔ کوئی اشتہار، ٹریکنگ یا ڈیٹا کی فروخت نہیں۔")} <A href="#/legal?tab=privacy">{T("Privacy Notice", "प्राइवेसी नोटिस", "پرائیویسی نوٹس")}</A></p>
+    <div className="cm-bar cm-bar30" role="region" aria-label={T("Privacy choices", "प्राइवेसी की पसंद", "پرائیویسی کے انتخابات")}>
+      <p><b>{T("Your data, your choice.", "आपका डेटा, आपकी मर्ज़ी।", "آپ کا ڈیٹا، آپ کی مرضی۔")}</b> {T("We keep only what the site needs to work. With your OK we also remember your language and saved properties on this device. No ads, no tracking, no selling of data.", "हम सिर्फ़ वही रखते हैं जो साइट चलाने के लिए ज़रूरी है। आपकी अनुमति से हम इस डिवाइस पर आपकी भाषा और सेव की हुई प्रॉपर्टी भी याद रखते हैं। कोई विज्ञापन, ट्रैकिंग या डेटा बिक्री नहीं।", "ہم صرف وہی رکھتے ہیں جو سائٹ چلانے کے لیے ضروری ہے۔ آپ کی اجازت سے ہم اس ڈیوائس پر آپ کی زبان اور محفوظ کی ہوئی پراپرٹیاں بھی یاد رکھتے ہیں۔ کوئی اشتہار، ٹریکنگ یا ڈیٹا کی فروخت نہیں۔")} <a href="#/legal?tab=privacy">{T("Privacy Notice", "प्राइवेसी नोटिस", "پرائیویسی نوٹس")}</a></p>
       <div className="cm-act">
-        <button type="button" className="btn cm-btn" onClick={() => save(false, "necessary")}>{T("Only necessary", "सिर्फ़ ज़रूरी", "صرف ضروری")}</button>
-        <button type="button" className="btn cm-btn" onClick={() => { setPrefs(false); setPanel(true); }}>{T("Choose", "चुनें", "منتخب کریں")}</button>
-        <button type="button" className="btn cm-btn" onClick={() => save(true, "all")}>{T("Accept preferences", "पसंद की अनुमति दें", "ترجیحات کی اجازت دیں")}</button>
+        <button type="button" className="btn cm-btn" onClick={() => save(false, "necessary")}>{T("Reject all", "सब अस्वीकार करें", "سب مسترد کریں")}</button>
+        <button type="button" className="btn cm-btn" onClick={() => save(true, "all")}>{T("Accept all", "सब स्वीकार करें", "سب قبول کریں")}</button>
       </div>
+      <i className="cm-t" aria-hidden="true" />
     </div>
   );
 }

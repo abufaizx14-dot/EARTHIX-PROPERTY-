@@ -8,7 +8,7 @@ import { AutoClip, openViewer } from "@/components/property/PropertyCard";
 import { VideoBox } from "@/components/pages/PropertyPages";
 import { parseVideo } from "@/lib/app/video";
 import { tr } from "@/lib/i18n";
-import { smartImage, kbText } from "@/lib/app/image";
+import { ImgDrop } from "@/components/admin/ImgDrop";
 import { Field } from "@/components/forms/Meeting";
 import { A } from "@/components/core/A";
 
@@ -83,23 +83,13 @@ function MapCard({ p }) {
 function MediaAdmin({ f, setF, toast, newImg, setNewImg, newVid, setNewVid, err }) {
   const addImg = () => { const u = newImg.trim(); if (!(safeUrl(u) || /^data:image\//.test(u))) { toast("Paste a full image link starting with https://"); return; } setF((s) => ({ ...s, gallery: s.gallery.concat(u).slice(0, 12) })); setNewImg(""); };
   const addVid = () => { const u = newVid.trim(); if (!safeUrl(u)) { toast("Paste a full video link starting with https://"); return; } setF((s) => ({ ...s, videos: s.videos.concat(u).slice(0, 6) })); setNewVid(""); };
-  const many = async (e) => {
-    const files = Array.from(e.target.files || []).slice(0, 10); e.target.value = "";
-    if (!files.length) return;
-    const out = []; let big = 0, before = 0, after = 0;
-    for (const file of files) { try { const r = await smartImage(file, { maxSide: 1280, target: 60 * 1024 }); out.push(r.url); before += file.size; after += r.bytes; } catch (x) { if (x && x.code === "toobig") big++; } }
-    if (big) toast(big + " photo(s) skipped: each photo must be 2 MB or less.");
-    if (!out.length) { if (!big) toast("Could not read these images. Use image links instead."); return; }
-    if (!big) toast(out.length + " photo(s) saved: " + kbText(before) + " \u2192 " + kbText(after));
-    setF((s) => ({ ...s, gallery: s.gallery.concat(out).slice(0, 12) }));
-  };
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   return (
     <div className="mediaadm">
       <h4>More photos ({f.gallery.length}/12)</h4>
       {f.gallery.length > 0 && <div className="gadm">{f.gallery.map((src, k) => <div key={k} className="gi"><img src={src} alt={"Photo " + (k + 2)} loading="lazy" /><button type="button" aria-label="Remove photo" onClick={() => setF((s) => ({ ...s, gallery: s.gallery.filter((_, j) => j !== k) }))}>×</button></div>)}</div>}
       <div className="addrow"><input className="inp" dir="ltr" placeholder="Image link https://..." aria-label="Image link" value={newImg} onChange={(e) => setNewImg(e.target.value)} /><button type="button" className="btn btn-outline" onClick={addImg}>Add</button></div>
-      <Field id="ap-files" label="Upload several photos (max 2 MB each, auto-compressed)"><input id="ap-files" type="file" accept="image/*" multiple onChange={many} /></Field>
+      <ImgDrop multiple maxFiles={10} maxSide={1280} target={60 * 1024} label="Upload several photos" onDone={(urls) => setF((s) => ({ ...s, gallery: s.gallery.concat(urls).slice(0, 12) }))} />
       <h4>Video clips ({f.videos.length}/6)</h4>
       {f.videos.map((v, k) => <div key={v} className="vrow"><span dir="ltr">{v}</span><button type="button" aria-label="Remove video" onClick={() => setF((s) => ({ ...s, videos: s.videos.filter((_, j) => j !== k) }))}>×</button></div>)}
       <div className="addrow"><input className="inp" dir="ltr" placeholder="Video link: YouTube, Instagram, Facebook, Vimeo, TikTok, X, Drive or .mp4" aria-label="Video link" value={newVid} onChange={(e) => setNewVid(e.target.value)} /><button type="button" className="btn btn-outline" onClick={addVid}>Add</button></div>

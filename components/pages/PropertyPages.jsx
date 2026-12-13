@@ -182,6 +182,7 @@ function DetailPage({ id, settings, saved, toggle, onBook, toast }) {
   );
 }
 
+const WELCOME_SEEN = { v: false };
 function WelcomeCard({ onBook }) {
   const { lang } = useLang();
   const li = LANG_IDX[lang] ?? 0;
@@ -191,7 +192,10 @@ function WelcomeCard({ onBook }) {
   // Shows on every visit: within 1 second of the page opening, whether or not cookies were accepted.
   // DPDP: the privacy choice comes first. The welcome card waits until the visitor has answered the consent bar.
   useEffect(() => {
-    let id; const go = () => { id = setTimeout(() => setShow(true), 300); };
+    // Only once per visit: remembered for this browser tab, so coming back from another page never shows it again.
+    let seen = WELCOME_SEEN.v; try { seen = seen || window.sessionStorage.getItem("earthix_property_welcome_seen") === "1"; } catch (e) { /* ignore */ }
+    if (seen) return undefined;
+    let id; const go = () => { id = setTimeout(() => { WELCOME_SEEN.v = true; try { window.sessionStorage.setItem("earthix_property_welcome_seen", "1"); } catch (e) { /* ignore */ } setShow(true); }, 300); };
     if (getConsent()) go(); else window.addEventListener("pm-consent", go, { once: true });
     return () => { clearTimeout(id); window.removeEventListener("pm-consent", go); };
   }, []);

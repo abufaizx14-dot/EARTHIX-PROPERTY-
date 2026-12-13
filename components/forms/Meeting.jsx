@@ -84,7 +84,7 @@ function MeetingModalInner({ settings, toast }) {
   const { lang, t } = useLang();
   const li = LANG_IDX[lang] ?? 0;
   const L = (en, hi, ur) => [en, hi, ur || en][li];
-  const rtl = lang === "ur";
+  const rtl = false; // layout never mirrors; Urdu text direction comes from CSS
   const sgn = rtl ? -1 : 1;
   const numInp = rtl ? { textAlign: "right" } : undefined;
   const ref = useRef(null);

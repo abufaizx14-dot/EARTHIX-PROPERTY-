@@ -1,6 +1,6 @@
 /* Earthix Property service worker. Keeps site FILES (icons, fonts, scripts, images) for speed and offline start.
    It never stores pages, forms, API answers, admin screens or anything a person typed, so no personal data is kept here. */
-const VERSION = "earthix-v1";
+const VERSION = "earthix-v2";
 const SHELL = ["/offline.html", "/icons/icon-192.png", "/logo.webp"];
 
 self.addEventListener("install", (e) => {

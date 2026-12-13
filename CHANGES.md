@@ -1,3 +1,34 @@
+# Round 31 (2026-12-13): the website menu is the admin menu
+
+- The extra purple "Menu" button and the separate admin drawer from Round 28 are removed. The menu is the same burger menu as the website (same look). While the admin is open it shows the **admin sections** (Overview, Requests, Enquiries, Meetings, Properties, Reviews, Locations, Brand & Logo, Founder, Content, Messages, Settings, Backup, with counts for new items) instead of the website links, then the language switch, **Logout**, and as the very last button **Back to website**. Choosing a section opens it and closes the menu. Outside the admin the menu is unchanged.
+- On desktop the burger is shown inside the admin and the website links in the header are hidden there, so only admin content is on screen.
+- Technical: `AdmPublish` in `Admin.jsx` hands the section list to the menu (`window.__pmAdm`, event `pm-adm-sync`), `Header.jsx` reads it.
+
+# Round 30 (2026-12-13): welcome card once, Urdu keeps the same layout, cookie card
+
+- **Welcome / meeting card shows once per visit.** It used to come back every time the visitor returned to the home page. It is now remembered for the browser tab (`earthix_property_welcome_seen`), so going to another page and back never shows it again. A new visit shows it again.
+- **Urdu no longer breaks the layout.** The page used to mirror completely in Urdu (logo, icons, menu, arrows all swapped sides). Now the page structure is identical in English, Hindi and Urdu (logo left, menu right, icons in the same places); only the Urdu text itself reads right to left (CSS on `html[lang=ur]`). Numbers, mobile and email fields stay left to right. The meeting calendar no longer mirrors either.
+- **Cookie card.** Only two equal buttons now: **Reject all** and **Accept all** (the extra "Choose" button is gone; detailed settings stay in the footer "Privacy settings"). If nobody answers for **30 seconds** the card closes by itself and counts as Reject all (choice saved as "timeout", nothing optional is stored), with a thin timer line at the bottom. The timer uses a real clock time, so it also closes on time on phones that pause timers in the background.
+
+# Round 29 (2026-12-12): centre Done card, Save where you work, categories, admin login lands in the dashboard
+
+- **Centre "Done" card.** Every action in the admin (save content, save property, status change, hide, delete, photo saved and so on) now shows a card in the middle of the screen: animated green tick, "Done" and what happened, with an OK button (closes by itself in 3 seconds, or Esc/Enter/tap outside). A problem shows an amber "Please check" card with the reason and stays longer. Outside the admin the small toast is unchanged.
+- **Save button where you are.** The Save button in Content, Property, Brand, Founder and Settings is now a bar that stays at the bottom of the screen while you scroll, so you never hunt for it at the end of a long page.
+- **Categories.** Content is split into 5 chips: Hero card, Banner slides, Category photos, Shayari, Meeting lists (with counts), one topic at a time. The property form has numbered sections: 1 Basic details, 2 Price and listing, 3 Main photo, 4 More photos, videos and map.
+- **Admin login.** Entering the admin email on the normal Login page now goes to the admin login instead of the website; an admin who is already logged in and opens Login is sent to the dashboard. The Install pill and WhatsApp button are hidden inside the admin so they do not cover the Save bar.
+
+# Round 28 (2026-12-12): admin redone (menu drawer, drag-and-drop photo pipeline, tidy cards), PWA name and splash
+
+- **Admin menu on the right.** A purple "Menu" button (with a red count of new requests and enquiries) opens a right-side drawer with every section grouped (Overview, Leads, Catalogue, Website, System), icons, the open section highlighted, close X, Esc and tap-outside, and Logout at the bottom. The old row of chips is gone.
+- **Photo flow.** New drag-and-drop box (`components/admin/ImgDrop.jsx`) for the property main photo, the property gallery and every picture in Brand, Founder and Content: drop or choose, see thumbnails (over 2 MB is marked red), press **Save**, a 3-step pipeline (Reading, Compressing, Saving) with a progress bar runs, then **Done** shows "291 KB to 69 KB". Image links are still possible behind "Use an image link instead". A saved photo shows a small preview instead of a huge text code.
+- **Tidy cards.** Smaller headings and hints, section dividers, category photos in a 2-up grid, gallery as a square grid, one sticky title bar.
+- **PWA.** Installed name is now the full "Earthix Property" (name and short name; iPhone too). Splash background is white (it was brown) and the theme colour is white. New icons: white glass background with the logo filling about 86 percent. Service worker version bumped so phones fetch the new icons; uninstall and reinstall the app once to see the new icon and splash.
+- **"Risks may exist".** This is the phone's own (Xiaomi, Redmi, Poco, Oppo, Vivo) scan of any app not from a store; a website cannot switch it off. The install sheet now says so in 3 languages, and `PLAY-STORE.md` explains the real fix (Trusted Web Activity through PWABuilder and the Play Store).
+
+# Round 27 (2026-12-12): tap the logo to see it
+
+- Tapping the logo mark in the header (and footer) now opens a full-screen frosted viewer with the big logo, the brand name and tagline, a close (X) button and a "Go to home" button. It also closes with Esc or a tap outside, and page scroll is locked while open. The name next to the logo still goes to the home page. Works in English, Hindi and Urdu.
+
 # Round 26 (2026-12-12): property cards made compact
 
 - Property cards on phones were too tall (square photo, empty space under the More button). Photo is now 16:10, card width 78% (max 300 px), smaller title/padding, and cards no longer stretch to the height of a neighbour. Video-tour cards keep their own ratio. Card height on a phone: about 355 px (was about 830 px in the screenshot).

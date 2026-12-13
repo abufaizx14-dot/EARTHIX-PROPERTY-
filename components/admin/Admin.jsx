@@ -23,7 +23,8 @@ import { AdminRentListings } from "@/components/admin/AdminRent";
 import { A } from "@/components/core/A";
 import { PrivacyAdmin } from "@/components/admin/PrivacyAdmin";
 import { allProps, allReviews } from "@/lib/app/live";
-import { smartImage, kbText } from "@/lib/app/image";
+import { ImgDrop } from "@/components/admin/ImgDrop";
+import { AdmSub } from "@/components/admin/AdminUi";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { ThemePicker } from "@/components/admin/ThemePicker";
 import { themeClean } from "@/lib/app/theme";
@@ -87,7 +88,7 @@ function SettingsForm({ settings, onSave }) {
       <h3 className="ct" style={{ marginBottom: 4 }}>Service area message</h3>
       <p className="hint">Shown on the Home hero, Areas We Serve, FAQ and footer. Change it when you open a new district or state.</p>
       {[["sbEn", "Short badge (English)", false], ["sbHi", "Short badge (Hindi)", false], ["sbUr", "Short badge (Urdu)", false], ["snEn", "Message (English)", true], ["snHi", "Message (Hindi)", true], ["snUr", "Message (Urdu)", true]].map(([k, l, long]) => <Field key={k} id={"st-" + k} label={l}>{long ? <textarea id={"st-" + k} className="inp" style={{ height: 96, padding: 12 }} maxLength={260} value={f[k]} onChange={set(k)} /> : <input id={"st-" + k} className="inp" maxLength={48} value={f[k]} onChange={set(k)} />}</Field>)}
-      <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>Save settings</button>
+      <div className="adm-savebar"><button type="submit" className="btn btn-primary" style={{ width: "100%" }}>Save settings</button></div>
     </form>
   );
 }
@@ -142,8 +143,19 @@ function AdmList({ items, render, empty, icon, haystack, statusOf }) {
   );
 }
 
+// While the admin page is open it hands its section list to the website menu (the burger), which then shows the admin sections instead of the website links.
+function AdmPublish({ groups, tab, go }) {
+  const ref = useRef(go); ref.current = go;
+  useEffect(() => {
+    window.__pmAdm = { groups, tab, go: (k) => ref.current(k) };
+    try { window.dispatchEvent(new Event("pm-adm-sync")); } catch (e) { /* ignore */ }
+  });
+  useEffect(() => () => { window.__pmAdm = null; try { window.dispatchEvent(new Event("pm-adm-sync")); } catch (e) { /* ignore */ } }, []);
+  return null;
+}
 function AdminPage({ db, setDb, toast }) {
-  const [tab, setTab] = useState("ov");
+  const [tab, setTab0] = useState("ov");
+  const setTab = (k) => { setTab0(k); try { window.scrollTo({ top: 0 }); } catch (e) { /* ignore */ } };
   const [m, setM] = useState(""), [pw, setPw] = useState(""), [otp, setOtp] = useState(""), [err, setErr] = useState("");
   const [bk, setBk] = useState("");
   const [em, setEm] = useState(""), [abusy, setAbusy] = useState(false);
@@ -197,14 +209,17 @@ function AdminPage({ db, setDb, toast }) {
   const dupKey = (r) => r.mobile + r.category + r.block;
   const dupCount = {}; reqs.forEach((r) => { dupCount[dupKey(r)] = (dupCount[dupKey(r)] || 0) + 1; });
   const setReq = (id, patch) => {
+    if (patch && patch.status != null) toast("Status updated");
     commit((d) => { d.requests = d.requests.map((r) => (r.id === id ? { ...r, ...patch } : r)); });
     if (REMOTE) debounced("rq:" + id, () => { const r = (getDb().requests || []).find((x) => x.id === id); if (r) adminPatch("requests", id, { status: Number(r.status) || 0, commission: r.commission === "" || r.commission == null || isNaN(Number(r.commission)) ? null : Number(r.commission), follow_up: r.followUp || null, admin_notes: r.adminNotes || "" }).catch(() => toast("Could not update the server.")); });
   };
   const setMt = (id, patch) => {
+    if (patch && patch.status != null) toast("Status updated");
     commit((d) => { d.meetings = d.meetings.map((r) => (r.id === id ? { ...r, ...patch } : r)); });
     if (REMOTE) debounced("mt:" + id, () => { const r = (getDb().meetings || []).find((x) => x.id === id); if (r) adminPatch("meetings", id, { status: Number(r.status) || 0 }).catch(() => toast("Could not update the server.")); });
   };
   const setEn = (id, patch) => {
+    if (patch && patch.status != null) toast("Status updated");
     commit((d) => { d.enquiries = (d.enquiries || []).map((r) => (r.id === id ? { ...r, ...patch } : r)); });
     if (REMOTE) debounced("en:" + id, () => { const r = (getDb().enquiries || []).find((x) => x.id === id); if (r) adminPatch("enquiries", id, { status: Number(r.status) || 0 }).catch(() => toast("Could not update the server.")); });
   };
@@ -234,16 +249,10 @@ function AdminPage({ db, setDb, toast }) {
   return (
     <div className="wrap adm adm2" style={{ paddingBottom: 48 }}>
       <div className="adm-shell">
-        <aside className="adm-side">
-          <div className="adm-brand"><span className="tile adm-tile sm"><Icon name="shield" size={20} /></span><div><b>Admin panel</b><small>{BRAND[0]}</small></div></div>
-          <nav className="adm-nav" role="tablist" aria-label="Admin sections">
-            {GROUPS.map(([g, keys]) => <div className="adm-grp" key={g}><span className="adm-gl">{g}</span>{keys.filter((k) => tabLabel[k]).map((k) => <button key={k} type="button" role="tab" className="adm-tab" aria-pressed={tab === k} aria-selected={tab === k} onClick={() => setTab(k)}><Icon name={ADM_TAB_ICON[k]} size={16} />{tabLabel[k]}{badge[k] ? <em>{badge[k]}</em> : null}</button>)}</div>)}
-          </nav>
-        </aside>
         <div className="adm-main">
+          <AdmPublish tab={tab} go={setTab} groups={GROUPS.map(([g, keys]) => [g, keys.filter((k) => tabLabel[k]).map((k) => [k, tabLabel[k], ADM_TAB_ICON[k] || "layers", badge[k] || 0])])} />
           <header className="adm-top">
             <div className="adm-ttx"><h1>{tabLabel[tab]}</h1><p>{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p></div>
-            <button type="button" className="btn btn-outline adm-out" onClick={logout}>Logout</button>
           </header>
           <div className="adm-body" key={tab}>
       {tab === "ov" && <AdminDashboard db={db} reqs={reqs} enqs={enqs} mts={mts} propsAll={propsAll} newReqs={newReqs} newEnqs={newEnqs} dueFollow={dueFollow} dupGroups={dupGroups} todayYmd={todayYmd} recent={recent} setTab={setTab} />}
@@ -349,12 +358,6 @@ function AdminProps({ db, commit, toast }) {
   const [newImg, setNewImg] = useState(""), [newVid, setNewVid] = useState("");
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
   const edit = (p) => { setF({ id: p.id, category: p.category, block: p.block, locality: p.locality, area: p.area == null ? "" : String(p.area), unit: p.unit || "Katha", price: String(p.price), verified: !!p.verified, featured: !!p.featured, listingType: p.listingType || "sale", title: p.title[0], titleHi: p.title[1] || "", titleUr: p.title[2] || "", desc: (p.desc || PROP_DESC[p.id] || [""])[0], image: p.image || "", gallery: (p.gallery || []).slice(), videos: [].concat(p.videos || [], p.video || []).filter((v, i, arr) => v && arr.indexOf(v) === i), mapUrl: p.mapUrl || "", lat: p.lat == null ? "" : String(p.lat), lng: p.lng == null ? "" : String(p.lng) }); window.scrollTo(0, 0); };
-  const upload = async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    e.target.value = "";
-    try { const r = await smartImage(file, { maxSide: 1280, target: 90 * 1024 }); setF((s) => ({ ...s, image: r.url })); toast("Photo saved: " + kbText(file.size) + " \u2192 " + kbText(r.bytes)); } catch (x) { toast(x && x.code === "toobig" ? "This photo is " + (file.size / 1048576).toFixed(1) + " MB. Maximum allowed is 2 MB." : "Could not read this image. Use an image URL instead."); }
-  };
   const save = (e) => {
     e.preventDefault();
     const er = {};
@@ -371,28 +374,35 @@ function AdminProps({ db, commit, toast }) {
     commit((d) => { const cur = d.properties || SEED_PROPERTIES.map((x) => ({ ...x })); d.properties = f.id ? cur.map((x) => (x.id === f.id ? { ...x, ...p, visible: x.visible !== false } : x)) : cur.concat({ ...p, visible: true }); });
     toast("Property saved"); setF(blankProp);
   };
-  const toggle = (id) => commit((d) => { d.properties = (d.properties || SEED_PROPERTIES.map((x) => ({ ...x }))).map((x) => (x.id === id ? { ...x, visible: x.visible === false } : x)); });
-  const feat = (id) => commit((d) => { d.properties = (d.properties || SEED_PROPERTIES.map((x) => ({ ...x }))).map((x) => (x.id === id ? { ...x, featured: !x.featured } : x)); });
-  const del = (id) => { if (!window.confirm("Delete this property?")) return; commit((d) => { d.properties = (d.properties || SEED_PROPERTIES.map((x) => ({ ...x }))).filter((x) => x.id !== id); }); };
+  const toggle = (id) => { commit((d) => { d.properties = (d.properties || SEED_PROPERTIES.map((x) => ({ ...x }))).map((x) => (x.id === id ? { ...x, visible: x.visible === false } : x)); }); toast("Property visibility changed"); };
+  const feat = (id) => { commit((d) => { d.properties = (d.properties || SEED_PROPERTIES.map((x) => ({ ...x }))).map((x) => (x.id === id ? { ...x, featured: !x.featured } : x)); }); toast("Top strip updated"); };
+  const del = (id) => { if (!window.confirm("Delete this property?")) return; commit((d) => { d.properties = (d.properties || SEED_PROPERTIES.map((x) => ({ ...x }))).filter((x) => x.id !== id); }); toast("Property deleted"); };
   const I = (k, label, extra) => <Field id={"ap-" + k} label={label} error={err[k]}><input id={"ap-" + k} className="inp" value={f[k]} onChange={set(k)} {...(extra || {})} /></Field>;
   return (
     <div>
       <form className="card" onSubmit={save} noValidate style={{ marginBottom: 16 }}>
         <h3 className="ct" style={{ marginTop: 0 }}>{f.id ? "Edit property" : "Add property"}</h3>
+        <h4 className="adm-sec"><b>1</b>Basic details</h4>
         <Field id="ap-category" label="Category"><PickBtn id="ap-category" title="Category" value={f.category} onChange={(v) => set("category")({ target: { value: v } })} options={CATEGORIES.map((c) => ({ v: c.slug, l: c.name[0] }))} /></Field>
         <Field id="ap-block" label="Block"><PickBtn id="ap-block" title="Block" value={f.block} onChange={(v) => set("block")({ target: { value: v } })} options={BLOCKS_FILTER.map((b) => ({ v: b, l: b }))} /></Field>
         {I("locality", "Locality", { placeholder: "e.g. Bairiya" })}{I("title", "Title (English)", { placeholder: "e.g. Road-touch plot on Salkhua main road" })}{I("titleHi", "Title (Hindi, optional)")}{I("titleUr", "Title (Urdu, optional)")}
         <Field id="ap-desc" label="Description (optional)"><textarea id="ap-desc" className="inp" style={{ height: 80, padding: 12 }} value={f.desc} onChange={set("desc")} /></Field>
         {I("area", "Area (number, optional)", { dir: "ltr", inputMode: "decimal" })}
         <Field id="ap-unit" label="Unit"><PickBtn id="ap-unit" noSearch title="Unit" value={f.unit} onChange={(v) => set("unit")({ target: { value: v } })} options={UNITS.concat("rooms").map((u) => ({ v: u, l: u }))} /></Field>
+        <h4 className="adm-sec"><b>2</b>Price and listing</h4>
         {I("price", "Price (₹)", { dir: "ltr", inputMode: "numeric", placeholder: "e.g. 2600000" })}
         <Field id="ap-type" label="Listing type"><PickBtn id="ap-type" noSearch title="Listing type" value={f.listingType} onChange={(v) => set("listingType")({ target: { value: v } })} options={[{ v: "sale", l: "Sale" }, { v: "rent", l: "Rent (shows /mo)" }]} /></Field>
         <label className="chk"><input id="ap-verified" type="checkbox" checked={f.verified} onChange={set("verified")} /> Admin-verified</label>
         <label className="chk"><input id="ap-featured" type="checkbox" checked={!!f.featured} onChange={set("featured")} /> Show in the top product strip (home page)</label>
-        {I("image", "Image URL (or upload below)", { dir: "ltr", placeholder: "e.g. https://images.unsplash.com/photo-..." })}
-        <Field id="ap-file" label="Upload image (max 2 MB, auto-compressed)"><input id="ap-file" type="file" accept="image/*" onChange={upload} /></Field>
+        <h4 className="adm-sec"><b>3</b>Main photo</h4>
+        {f.image && f.image.indexOf("data:") === 0
+          ? <div className="fld imgpick"><div className="lbl">Photo added</div><div className="ipwrap"><div className="imgpv"><img src={f.image} alt="" /></div><div className="ipside"><small className="hint">Saved and compressed (about {Math.round(f.image.length * 0.75 / 1024)} KB).</small><div className="ipbtns"><button type="button" className="ip-link rm" onClick={() => setF((s) => ({ ...s, image: "" }))}>Remove photo</button></div></div></div></div>
+         
+          : I("image", "Image link (optional, or upload below)", { dir: "ltr", placeholder: "https://… image link" })}
+        <ImgDrop maxSide={1280} target={90 * 1024} label="Main photo" onDone={(u) => setF((s) => ({ ...s, image: u }))} />
+        <h4 className="adm-sec"><b>4</b>More photos, videos and map</h4>
         <MediaAdmin f={f} setF={setF} toast={toast} newImg={newImg} setNewImg={setNewImg} newVid={newVid} setNewVid={setNewVid} err={err} />
-        <div style={{ display: "flex", gap: 10, marginTop: 14 }}><button type="submit" className="btn btn-primary" style={{ flex: 1 }}>Save property</button>{f.id && <button type="button" className="btn btn-outline" onClick={() => setF(blankProp)}>Cancel</button>}</div>
+        <div className="adm-savebar" style={{ display: "flex", gap: 10 }}><button type="submit" className="btn btn-primary" style={{ flex: 1 }}>Save property</button>{f.id && <button type="button" className="btn btn-outline" onClick={() => setF(blankProp)}>Cancel</button>}</div>
       </form>
       {list.map((p) => (
         <div className="card" key={p.id} style={{ marginBottom: 12, opacity: p.visible === false ? 0.55 : 1 }}>
@@ -405,36 +415,27 @@ function AdminProps({ db, commit, toast }) {
 }
 
 // ---------- ADMIN: BRAND (website name + logo) and FOUNDER (photo + message) ----------
-function compressImage2(file, max, mime) {
-  const png = mime === "image/png";
-  return smartImage(file, { maxSide: max || 1000, target: png ? 1e9 : 110 * 1024, mime: png ? "image/png" : "auto" }).then((r) => r.url);
-}
-
 function ImgPick({ id, label, hint, value, onChange, max, mime, round }) {
-  const [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
-  const pickFile = (e) => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    setBusy(true); setMsg("");
-    compressImage2(file, max, mime).then((u) => { onChange(u); setBusy(false); }).catch((x) => { setBusy(false); setMsg(x && x.code === "toobig" ? "Photo is above 2 MB. Please choose a smaller one." : "Could not read this image. Try a JPG or PNG."); });
-  };
+  const [link, setLink] = useState(false);
   const isData = value && value.indexOf("data:") === 0;
   return (
-    <div className="fld">
+    <div className="fld imgpick">
       <div className="lbl">{label}</div>
       {hint ? <div className="hint">{hint}</div> : null}
-      {value ? <div className={"imgpv" + (round ? " round" : "")}><img src={value} alt="Preview" /></div> : null}
-      <input id={id} className="inp" dir="ltr" placeholder="https://… image link (or upload below)" value={isData ? "" : value} onChange={(e) => onChange(e.target.value.trim())} />
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-        <label className="btn btn-outline" style={{ height: 44, cursor: "pointer" }}>{busy ? "Please wait…" : "Upload from phone / computer"}<input type="file" accept="image/*" hidden onChange={pickFile} /></label>
-        {value ? <button type="button" className="btn btn-outline" style={{ height: 44 }} onClick={() => onChange("")}>Remove</button> : null}
+      <div className="ipwrap">
+        {value ? <div className={"imgpv" + (round ? " round" : "")}><img src={value} alt="" /></div> : null}
+        <div className="ipside">
+          <ImgDrop maxSide={max || 1000} target={110 * 1024} mime={mime} onDone={(u) => onChange(u)} />
+          <div className="ipbtns">
+            <button type="button" className="ip-link" onClick={() => setLink((v) => !v)}>{link ? "Hide image link" : "Use an image link instead"}</button>
+            {value ? <button type="button" className="ip-link rm" onClick={() => onChange("")}>Remove</button> : null}
+          </div>
+          {link ? <input id={id} className="inp" dir="ltr" placeholder="https://… image link" value={isData ? "" : value} onChange={(e) => onChange(e.target.value.trim())} /> : null}
+        </div>
       </div>
-      {msg ? <div className="err" role="alert">{msg}</div> : null}
     </div>
   );
 }
-
 function AdminBrand({ settings, onSave }) {
   const b = settings.brand || {};
   const [names, setNames] = useState(() => [0, 1, 2].map((i) => (b.names && b.names[i]) || BRAND[i]));
@@ -461,7 +462,7 @@ function AdminBrand({ settings, onSave }) {
       <Field id="bt-ur" label="Line under the name (اردو)"><input id="bt-ur" className="inp" dir="rtl" maxLength={40} value={tags[2]} onChange={(e) => setTags((a) => [a[0], a[1], e.target.value])} /></Field>
       <ImgPick id="br-logo" label="Logo" hint="Square PNG with a transparent background works best (it is resized to 256 px)." value={logo} onChange={setLogo} max={256} mime="image/png" />
       <Err m={err} />
-      <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>Save brand</button>
+      <div className="adm-savebar"><button type="submit" className="btn btn-primary" style={{ width: "100%" }}>Save brand</button></div>
       <button type="button" className="btn btn-outline" style={{ width: "100%", marginTop: 10 }} onClick={reset}>Reset to original name and logo</button>
     </form>
   );
@@ -489,7 +490,7 @@ function AdminFounder({ settings, onSave }) {
       {LN.map(([l, i]) => <Field key={"r" + i} id={"fd-r" + i} label={"Role (" + l + ")"}><input id={"fd-r" + i} className="inp" dir={i === 2 ? "rtl" : "ltr"} maxLength={80} value={role[i]} onChange={up(setRole, i)} /></Field>)}
       {LN.map(([l, i]) => <Field key={"m" + i} id={"fd-m" + i} label={"Message (" + l + ")"}><textarea id={"fd-m" + i} className="inp" style={{ height: 170, padding: 12 }} dir={i === 2 ? "rtl" : "ltr"} maxLength={900} value={note[i]} onChange={up(setNote, i)} /></Field>)}
       <Err m={err} />
-      <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>Save founder</button>
+      <div className="adm-savebar"><button type="submit" className="btn btn-primary" style={{ width: "100%" }}>Save founder</button></div>
       <button type="button" className="btn btn-outline" style={{ width: "100%", marginTop: 10 }} onClick={reset}>Reset to original text</button>
     </form>
   );
@@ -593,6 +594,7 @@ function AdminContent({ settings, onSave }) {
   const [hc, setHc] = useState(() => { const r = settings.heroCard || {}; return { items: (Array.isArray(r.items) ? r.items : []).map((x) => ({ type: x.type === "video" ? "video" : "image", src: x.src || "", on: x.on !== false })), dim: r.dim || "light", secs: r.secs || 6, h: r.h || 50, mbtn: r.mbtn || 100, tsize: r.tsize || "m" }; });
   const [slides, setSlides] = useState(() => heroList(settings.heroSlides).map(heroFix));
   const [cats, setCats] = useState(() => ({ ...(settings.catImages || {}) }));
+  const [sec, setSec] = useState("hero");
   const flat = (l) => ((settings.shayari && settings.shayari[l]) || SHAYARI[l]).map((pr) => pr.join("\n")).join("\n");
   const [shay, setShay] = useState(() => ({ en: flat("en"), hi: flat("hi"), ur: flat("ur") }));
   const [docs, setDocs] = useState(() => { const o = {}; Object.keys(DOCS).forEach((k) => { o[k] = ((settings.docLists && settings.docLists[k]) || DOCS[k]).join("\n"); }); return o; });
@@ -615,23 +617,26 @@ function AdminContent({ settings, onSave }) {
   };
   return (
     <form className="card" onSubmit={save} noValidate>
-      <h3 className="ct" style={{ marginTop: 0 }}>Hero card background ({hc.items.length})</h3>
-      <p className="hint">The first card under the header holds the Buy, Sell and Rent buttons. Add photos or short videos here and they play behind the buttons. Press "Save content" at the end.</p>
-      <HeroCardEditor hc={hc} setHc={setHc} />
-      <h3 className="ct">Hero banner slides ({slides.length})</h3>
-      <p className="hint">These slides sit right under the header. Add as many as you like, change the order, hide or delete them. Photos are resized automatically. Press "Save content" at the end.</p>
-      <HeroEditor slides={slides} setSlides={setSlides} />
-      <h3 className="ct">Category photos</h3>
-      {CATEGORIES.map((c) => <ImgPick key={c.slug} id={"ac-c-" + c.slug} label={c.name[0]} value={cats[c.slug] || ""} max={600} onChange={(u) => setCats((o) => ({ ...o, [c.slug]: u }))} />)}
-      <h3 className="ct">Shayari (6 lines per language)</h3>
-      {LANGS.map((l) => <Field key={l} id={"ac-sh-" + l} label={LANG_NAME[l]}><textarea id={"ac-sh-" + l} className="inp" style={{ height: 150, padding: 12 }} dir={l === "ur" ? "rtl" : "ltr"} value={shay[l]} onChange={(e) => setShay((o) => ({ ...o, [l]: e.target.value }))} /></Field>)}
-      <h3 className="ct">Meeting document lists (one per line)</h3>
-      {Object.keys(docs).map((k) => <Field key={k} id={"ac-d-" + k} label={PURPOSES.find((x) => x[0] === k)[1]}><textarea id={"ac-d-" + k} className="inp" style={{ height: 110, padding: 12 }} value={docs[k]} onChange={(e) => setDocs((o) => ({ ...o, [k]: e.target.value }))} /></Field>)}
-      <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: 14 }}>Save content</button>
+      <AdmSub val={sec} set={setSec} items={[["hero", "Hero card", hc.items.length], ["slides", "Banner slides", slides.length], ["cats", "Category photos"], ["shayari", "Shayari"], ["docs", "Meeting lists"]]} />
+      {sec === "hero" && <div className="admsec"><h3 className="ct">Hero card background ({hc.items.length})</h3>
+      <p className="hint">The first card under the header holds the Buy, Sell and Rent buttons. Add photos or short videos here and they play behind the buttons.</p>
+      <HeroCardEditor hc={hc} setHc={setHc} /></div>}
+      {sec === "slides" && <div className="admsec"><h3 className="ct">Hero banner slides ({slides.length})</h3>
+      <p className="hint">These slides sit right under the header. Add as many as you like, change the order, hide or delete them. Photos are resized automatically.</p>
+      <HeroEditor slides={slides} setSlides={setSlides} /></div>}
+      {sec === "cats" && <div className="admsec"><h3 className="ct">Category photos</h3>
+      <p className="hint">One picture for each property type, shown on the home page tiles.</p>
+      <div className="adm-grid2">{CATEGORIES.map((c) => <ImgPick key={c.slug} id={"ac-c-" + c.slug} label={c.name[0]} value={cats[c.slug] || ""} max={600} onChange={(u) => setCats((o) => ({ ...o, [c.slug]: u }))} />)}</div></div>}
+      {sec === "shayari" && <div className="admsec"><h3 className="ct">Shayari (6 lines per language)</h3>
+<p className="hint">Exactly 6 lines in each language: 3 pairs of 2 lines.</p>
+      {LANGS.map((l) => <Field key={l} id={"ac-sh-" + l} label={LANG_NAME[l]}><textarea id={"ac-sh-" + l} className="inp" style={{ height: 150, padding: 12 }} dir={l === "ur" ? "rtl" : "ltr"} value={shay[l]} onChange={(e) => setShay((o) => ({ ...o, [l]: e.target.value }))} /></Field>)}</div>}
+      {sec === "docs" && <div className="admsec"><h3 className="ct">Meeting document lists (one per line)</h3>
+<p className="hint">Shown to the visitor when they book a meeting: what to bring.</p>
+      {Object.keys(docs).map((k) => <Field key={k} id={"ac-d-" + k} label={PURPOSES.find((x) => x[0] === k)[1]}><textarea id={"ac-d-" + k} className="inp" style={{ height: 110, padding: 12 }} value={docs[k]} onChange={(e) => setDocs((o) => ({ ...o, [k]: e.target.value }))} /></Field>)}</div>}
+      <div className="adm-savebar"><button type="submit" className="btn btn-primary" style={{ width: "100%" }}>Save changes</button></div>
     </form>
   );
 }
-
 function AdminReviews({ db, commit, toast }) {
   const list = db.reviews || SEED_REVIEWS;
   const [f, setF] = useState({ name: "", role: "", text: "", rating: 5, photo: "" }), [err, setErr] = useState("");
@@ -687,4 +692,4 @@ function AdminReviews({ db, commit, toast }) {
 
 
 
-export { ADMIN, ADM_TAB_ICON, AdmContact, AdmEmpty, AdmList, AdminBrand, AdminContent, AdminCountUp, AdminFounder, AdminPage, AdminProps, AdminReviews, ImgPick, SettingsForm, allProps, allReviews, blankProp, compressImage2, csvCell, fmtAt, settings0, stageCls, toCsv };
+export { ADMIN, ADM_TAB_ICON, AdmContact, AdmEmpty, AdmList, AdminBrand, AdminContent, AdminCountUp, AdminFounder, AdminPage, AdminProps, AdminReviews, ImgPick, SettingsForm, allProps, allReviews, blankProp, csvCell, fmtAt, settings0, stageCls, toCsv };

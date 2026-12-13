@@ -9,6 +9,7 @@ import { BRAND, LANGS, LANG_IDX, LANG_NAME, waLink } from "@/lib/app/constants";
 import { useFocusTrap } from "@/components/core/hooks";
 import { waText } from "@/components/layout/Misc";
 import { A } from "@/components/core/A";
+import { L3 } from "@/lib/app/content";
 
 
 
@@ -103,7 +104,11 @@ function Drawer({ open, onClose, onNav, settings, user, onLogout, onBook, savedC
   const cur = open ? routeNow() : "";
   const lbl = (x) => { if (x.charAt(0) === "@") return t(x.slice(1)); const m = x.match(/^(.*?)( \(\d+\))?$/); return trEn(m[1], lang) + (m[2] || ""); };
   const isAdmin = !!(user && user.role === "admin");
-  const groups = [
+  const [admSync, setAdmSync] = useState(0);
+  useEffect(() => { const f = () => setAdmSync((n) => n + 1); window.addEventListener("pm-adm-sync", f); return () => window.removeEventListener("pm-adm-sync", f); }, []);
+  const adm = isAdmin && typeof window !== "undefined" ? window.__pmAdm : null; // set while the admin page is open: the menu then shows the admin sections
+  void admSync;
+  const groups = adm ? adm.groups.map(([g, items]) => [g, items.map(([k, l, ic, n]) => [ic, "adm:" + k, l + (n ? " (" + n + ")" : "")])]) : [
     ["Explore", [["home", "#/", "Home"], ["shop", "#/buy", "Buy property"], ["users", "#/buy-request", "Share buy requirement"], ["rupee", "#/sell", "Sell property"], ["home", "#/rent", "Rent property"], ["layers", "#/categories", "Categories"], ["heart", "#/saved", "Saved" + (savedCount ? " (" + savedCount + ")" : "")]]],
     ["Services", [["calendar", "book", "Book a meeting"], ["sparkle", "#/tools", "Unit converter & EMI"], ["pin", "#/track", "Track my request"], ["check", "#/how-it-works", "@pillHow"], ["shield", "#/safety", "@pillSafe"]]],
     ["Company", [["users", "#/about", "About us"], ["shield", "#/success-stories", "Success stories"], ["mail", "#/faq", "FAQ"], ["phone", "#/contact", "Contact"]]],
@@ -121,7 +126,9 @@ function Drawer({ open, onClose, onNav, settings, user, onLogout, onBook, savedC
         {groups.map(([title, items]) => (
           <div className="dr-grp" key={title}>
             <h5>{trEn(title, lang)}</h5>
-            {items.map(([ic, href, label]) => href === "book"
+            {items.map(([ic, href, label]) => href.indexOf("adm:") === 0
+              ? <button key={href} type="button" className={"item itembtn" + (adm && adm.tab === href.slice(4) ? " on" : "")} aria-current={adm && adm.tab === href.slice(4) ? "page" : undefined} onClick={() => { adm.go(href.slice(4)); onNav(); }}><span className="dr-ic"><Icon name={ic} size={18} /></span><span className="dr-lb">{label}</span><i className="dr-go" aria-hidden="true">›</i></button>
+              : href === "book"
               ? <button key={label} type="button" className="item itembtn" onClick={() => { onNav(); onBook(); }}><span className="dr-ic"><Icon name={ic} size={18} /></span><span className="dr-lb">{lbl(label)}</span><i className="dr-go" aria-hidden="true">›</i></button>
               : <A key={href} className={"item" + (cur === href.slice(1) ? " on" : "")} href={href} onClick={onNav} aria-current={cur === href.slice(1) ? "page" : undefined}><span className="dr-ic"><Icon name={ic} size={18} /></span><span className="dr-lb">{lbl(label)}</span><i className="dr-go" aria-hidden="true">›</i></A>)}
           </div>
@@ -129,6 +136,13 @@ function Drawer({ open, onClose, onNav, settings, user, onLogout, onBook, savedC
         </nav>
         <h5 className="dlang">{t("language")}</h5>
         <div className="lsw">{LANGS.map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => setLang(l)}>{LANG_NAME[l]}</button>)}</div>
+        {adm ? (
+          <>
+            <div className="drawer-foot"><button type="button" className="btn btn-outline" onClick={() => { onClose(); onLogout(); }}>{trEn("Logout", lang)}</button></div>
+            <div className="dr-cta"><A className="btn btn-primary adm-back" href="#/" onClick={onClose}>{"← " + L3(lang, "Back to website", "वेबसाइट पर वापस", "ویب سائٹ پر واپس")}</A></div>
+          </>
+        ) : (
+          <>
         <div className="drawer-foot">
           {user ? (
             <div style={{ display: "grid", gap: 10 }}>
@@ -146,6 +160,8 @@ function Drawer({ open, onClose, onNav, settings, user, onLogout, onBook, savedC
           <button type="button" className="btn btn-primary" onClick={() => { onClose(); onBook(); }}>{t("bookMeeting")}</button>
           <A className="btn btn-wa" href={waLink(settings.whatsapp, waText("general", {}, lang))} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={18} />{t("whatsapp")}</A>
         </div>
+          </>
+        )}
       </aside>
     </div>
   );

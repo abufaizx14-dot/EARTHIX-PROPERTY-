@@ -1,5 +1,8 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "@/components/core/media";
+import { L3 } from "@/lib/app/content";
 import { BRAND, BRAND_TAG, IMG, LANG_IDX } from "@/lib/app/constants";
 import { useLang } from "@/components/core/lang";
 import { A } from "@/components/core/A";
@@ -24,18 +27,38 @@ function PMLogo({ size = 36, uid = "h" }) {
 function Logo({ uid = "h" }) {
   const { lang } = useLang();
   const i = LANG_IDX[lang] ?? 0;
+  const [show, setShow] = useState(false);
   const parts = BRAND[0].split(" ");
+  useEffect(() => {
+    if (!show) return undefined;
+    const k = (e) => { if (e.key === "Escape") setShow(false); };
+    window.addEventListener("keydown", k);
+    const ov = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", k); document.body.style.overflow = ov; };
+  }, [show]);
+  const open = (e) => { e.preventDefault(); e.stopPropagation(); setShow(true); };
   return (
-    <A className="brand pmbrand" href="#/" aria-label={BRAND[i] + " – " + BRAND_TAG[i]}>
-      <PMLogo uid={uid} size={36} />
-      <span className="pmcol">
+    <span className="brand pmbrand">
+      <button type="button" className="lgtap" onClick={open} aria-label={L3(lang, "View logo", "लोगो देखें", "لوگو دیکھیں")}>
+        <PMLogo uid={uid} size={36} />
+      </button>
+      <A className="pmcol" href="#/" aria-label={BRAND[i] + " – " + BRAND_TAG[i]}>
         {i === 0 ? <span className="pmwm"><b>{parts[0].toUpperCase()}</b>{parts.length > 1 && <em>{parts.slice(1).join(" ").toUpperCase()}</em>}</span> : <span className="pmwm pmwm-alt">{BRAND[i]}</span>}
         {BRAND_TAG[i] ? <small className="pmtag">{BRAND_TAG[i]}</small> : null}
-      </span>
-    </A>
+      </A>
+      {show && createPortal(
+        <div className="lgbox" role="dialog" aria-modal="true" aria-label={BRAND[i]} onClick={() => setShow(false)}>
+          <div className="lgcard" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="xbtn lgx" aria-label={L3(lang, "Close", "बंद करें", "بند کریں")} onClick={() => setShow(false)}><Icon name="close" size={22} /></button>
+            <div className="lgbig"><PMLogo uid={uid + "big"} size={240} /></div>
+            <b className="lgname">{BRAND[i]}</b>
+            {BRAND_TAG[i] ? <span className="lgtag">{BRAND_TAG[i]}</span> : null}
+            <A className="btn btn-glass lghome" href="#/" onClick={() => setShow(false)}>{L3(lang, "Go to home", "होम पर जाएँ", "ہوم پر جائیں")}</A>
+          </div>
+        </div>, document.body)}
+    </span>
   );
 }
-
 function openMeeting(purpose) {
   ["pm-mscrim", "pm-meeting"].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.add("shown"); });
   window.dispatchEvent(new CustomEvent("pm-meeting", { detail: purpose || "buy" }));

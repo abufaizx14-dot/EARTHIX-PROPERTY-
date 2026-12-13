@@ -133,3 +133,43 @@ test("round 25: image limit and one-page forms", async () => {
     assert.doesNotMatch(s, /step === 0|setStep\(/, f + " has no steps left");
   }
 });
+
+test("round 28: install name, splash colour, image drop", () => {
+  const m = JSON.parse(fs.readFileSync(path.join(root, "public/manifest.webmanifest"), "utf8"));
+  assert.equal(m.name, "Earthix Property");
+  assert.equal(m.short_name, "Earthix Property");
+  assert.equal(m.background_color, "#ffffff");
+  assert.ok(fs.existsSync(path.join(root, "components/admin/ImgDrop.jsx")));
+  const adm = fs.readFileSync(path.join(root, "components/admin/Admin.jsx"), "utf8");
+  assert.match(adm, /AdmPublish/);
+});
+
+test("round 29: centre Done card, categories and admin redirect", () => {
+  assert.ok(fs.existsSync(path.join(root, "components/admin/AdminUi.jsx")));
+  const shell = fs.readFileSync(path.join(root, "components/AppShell.jsx"), "utf8");
+  assert.match(shell, /<DoneCard /);
+  const adm = fs.readFileSync(path.join(root, "components/admin/Admin.jsx"), "utf8");
+  assert.match(adm, /<AdmSub /);
+  assert.match(adm, /adm-savebar/);
+  const acc = fs.readFileSync(path.join(root, "components/pages/Account.jsx"), "utf8");
+  assert.match(acc, /s\.role === "admin"/);
+});
+
+test("round 30: cookie card, welcome once, Urdu keeps layout", () => {
+  const cm = fs.readFileSync(path.join(root, "components/layout/ConsentManager.jsx"), "utf8");
+  assert.match(cm, /Reject all/);
+  assert.match(cm, /"timeout"/);
+  assert.doesNotMatch(cm, /Accept preferences/);
+  const pp = fs.readFileSync(path.join(root, "components/pages/PropertyPages.jsx"), "utf8");
+  assert.match(pp, /earthix_property_welcome_seen/);
+  const lay = fs.readFileSync(path.join(root, "app/[locale]/layout.js"), "utf8");
+  assert.doesNotMatch(lay, /"rtl"/);
+});
+
+test("round 31: the website menu shows admin sections inside the admin", () => {
+  const h = fs.readFileSync(path.join(root, "components/layout/Header.jsx"), "utf8");
+  assert.match(h, /__pmAdm/);
+  assert.match(h, /Back to website/);
+  const adm = fs.readFileSync(path.join(root, "components/admin/Admin.jsx"), "utf8");
+  assert.doesNotMatch(adm, /adm-menubtn/);
+});
