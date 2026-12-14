@@ -1,9 +1,10 @@
 "use client";
 import { useEffect } from "react";
 import { reportError } from "@/lib/app/report";
+import { looksStale, reloadOnce } from "@/lib/app/reload";
 // Shown instead of a blank page if a page crashes. Keeps the header/footer, offers a retry and the phone number path via Contact.
 export default function PageError({ error, reset }) {
-  useEffect(() => { reportError(error, "page"); }, [error]);
+  useEffect(() => { if (looksStale(error) && reloadOnce()) return; reportError(error, "page"); }, [error]);
   return (
     <div className="wrap" style={{ maxWidth: 520, textAlign: "center", padding: "64px 20px" }}>
       <h1 className="h2">Something went wrong · कुछ गड़बड़ हो गई</h1>

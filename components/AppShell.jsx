@@ -10,6 +10,7 @@ import { getDb, saveDb, hydrateStore, loadSavedFromDevice } from "@/lib/app/stor
 import { setRouter } from "@/lib/app/nav";
 import { sbLogout } from "@/lib/app/backend";
 import { getSupabase } from "@/lib/supabase/client";
+import { looksStale, reloadOnce } from "@/lib/app/reload";
 import { loadFonts } from "@/lib/app/head";
 import { Navbar } from "@/components/layout/Header";
 import { Footer, MeetingModal } from "@/components/pages/MorePages2";
@@ -34,6 +35,16 @@ function Inner({ lang, initial, children }) {
   const router = useRouter();
   const pathname = usePathname();
   setRouter(router);
+  // New version deployed while the site / installed app was open: old script files are gone. Reload once, quietly, instead of showing an error.
+  useEffect(() => {
+    const onRej = (ev) => { if (looksStale(ev && ev.reason)) reloadOnce(); };
+    const onErr = (ev) => { if (ev && ev.message && /ChunkLoadError|Loading chunk/i.test(ev.message)) reloadOnce(); };
+    const onVis = () => { if (document.visibilityState === "visible" && "serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then((r) => { if (r) r.update(); }).catch(() => {}); };
+    window.addEventListener("unhandledrejection", onRej);
+    window.addEventListener("error", onErr);
+    document.addEventListener("visibilitychange", onVis);
+    return () => { window.removeEventListener("unhandledrejection", onRej); window.removeEventListener("error", onErr); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
   // The server read these rows from Supabase; the in-memory store is filled before the first paint (also on the server).
   const db0 = useMemo(() => hydrateStore(initial), [initial]);
   applyBrand(db0.settings);

@@ -1,3 +1,9 @@
+## Round 32-33 - Cloudflare Error 1102 on admin login
+- Admin pages no longer render the whole public property/review list on the server (middleware marks admin requests, layout sends only settings and locations). Admin loads its own data in the browser, so the server work per admin request is much smaller.
+- Installed app / PWA "Application error": after a new deploy old tabs and the installed app hold old script names. New `lib/app/reload.js` + `app/global-error.js` + page `error.js` + AppShell listeners reload once quietly (max 1 per minute, no loop) and clear the old Earthix cache.
+- `sw.js` (earthix-v3): a page request that gets a server error (5xx such as 1102) or no answer is retried 2 more times before anything is shown; installed app checks for a new service worker every time it is opened.
+- If 1102 still shows: Cloudflare Free allows only about 10 ms CPU per request; the Workers Paid plan ($5/month) raises it to 30 s and is the full fix.
+
 # Round 31 (2026-12-13): the website menu is the admin menu
 
 - The extra purple "Menu" button and the separate admin drawer from Round 28 are removed. The menu is the same burger menu as the website (same look). While the admin is open it shows the **admin sections** (Overview, Requests, Enquiries, Meetings, Properties, Reviews, Locations, Brand & Logo, Founder, Content, Messages, Settings, Backup, with counts for new items) instead of the website links, then the language switch, **Logout**, and as the very last button **Back to website**. Choosing a section opens it and closes the menu. Outside the admin the menu is unchanged.

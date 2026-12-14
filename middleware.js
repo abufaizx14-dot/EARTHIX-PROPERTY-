@@ -24,13 +24,15 @@ export async function middleware(request) {
   // 2) /{locale}/admin is only for signed-in admins (everything under it except /admin/login)
   const rest = pathname.split("/").slice(2);
   const isAdmin = rest[0] === "admin" && rest[1] !== "login";
+  // Admin pages load their own data in the browser, so the server skips the public property list for them (keeps the Worker under its CPU limit).
+  if (rest[0] === "admin") request.headers.set("x-pm-admin", "1");
   // Visitors without a Supabase auth cookie (almost everyone) skip the Supabase round trip entirely.
   const hasAuthCookie = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
   const toLogin = () => { const url = request.nextUrl.clone(); url.pathname = "/" + seg + "/admin/login"; url.search = ""; return NextResponse.redirect(url); };
-  if (!hasAuthCookie) return isAdmin ? toLogin() : NextResponse.next();
+  if (!hasAuthCookie) return isAdmin ? toLogin() : NextResponse.next({ request });
   let supabase, res, user;
   try { ({ supabase, res, user } = await updateSession(request)); }
-  catch (e) { return isAdmin ? toLogin() : NextResponse.next(); } // Supabase unreachable: public pages still open
+  catch (e) { return isAdmin ? toLogin() : NextResponse.next({ request }); } // Supabase unreachable: public pages still open
   if (isAdmin) {
     let ok = false;
     if (user) { const { data } = await supabase.rpc("is_admin"); ok = data === true; }

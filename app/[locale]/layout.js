@@ -1,5 +1,6 @@
 import "../globals.css";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import AppShell from "@/components/AppShell";
 import { LOCALES } from "@/lib/i18n";
 import { getPublicData } from "@/lib/data";
@@ -15,7 +16,10 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 export default async function LocaleLayout({ children, params }) {
   const { locale } = await params;
   if (!LOCALES.includes(locale)) notFound();
-  const initial = await getPublicData();
+  let initial = await getPublicData();
+  // Admin pages fetch their own data in the browser: send only settings and locations so the server page stays small and fast.
+  const isAdminRoute = (await headers()).get("x-pm-admin") === "1";
+  if (isAdminRoute) initial = { settings: initial.settings, locations: initial.locations };
   if (initial.settings) applyBrand(initial.settings);
   return (
     <html lang={locale} dir="ltr" style={themeVars(initial.settings && initial.settings.theme)}>
