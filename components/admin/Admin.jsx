@@ -1,4 +1,5 @@
 "use client";
+import { isSample } from "@/lib/app/sample";
 import React, { useEffect, useRef, useState } from "react";
 import { REMOTE, adminPatch, loadAdminData, pushPublicChanges, sbAdminLogin, sbLogout } from "@/lib/app/backend";
 import { svc } from "@/components/home/Info";
@@ -349,7 +350,7 @@ const settings0 = (db) => db.settings;
 
 // ---------- LIVE DATA (admin edits show on the site) ----------
 
-const blankProp = { id: "", category: "plots", block: BLOCKS[0], locality: "", area: "", unit: "Katha", price: "", verified: false, featured: false, listingType: "sale", title: "", titleHi: "", titleUr: "", desc: "", image: "", gallery: [], videos: [], mapUrl: "", lat: "", lng: "" };
+const blankProp = { id: "", category: "plots", block: BLOCKS[0], locality: "", area: "", unit: "Katha", price: "", verified: false, sample: false, featured: false, listingType: "sale", title: "", titleHi: "", titleUr: "", desc: "", image: "", gallery: [], videos: [], mapUrl: "", lat: "", lng: "" };
 
 
 function AdminProps({ db, commit, toast }) {
@@ -357,7 +358,7 @@ function AdminProps({ db, commit, toast }) {
   const [f, setF] = useState(blankProp), [err, setErr] = useState({});
   const [newImg, setNewImg] = useState(""), [newVid, setNewVid] = useState("");
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
-  const edit = (p) => { setF({ id: p.id, category: p.category, block: p.block, locality: p.locality, area: p.area == null ? "" : String(p.area), unit: p.unit || "Katha", price: String(p.price), verified: !!p.verified, featured: !!p.featured, listingType: p.listingType || "sale", title: p.title[0], titleHi: p.title[1] || "", titleUr: p.title[2] || "", desc: (p.desc || PROP_DESC[p.id] || [""])[0], image: p.image || "", gallery: (p.gallery || []).slice(), videos: [].concat(p.videos || [], p.video || []).filter((v, i, arr) => v && arr.indexOf(v) === i), mapUrl: p.mapUrl || "", lat: p.lat == null ? "" : String(p.lat), lng: p.lng == null ? "" : String(p.lng) }); window.scrollTo(0, 0); };
+  const edit = (p) => { setF({ id: p.id, category: p.category, block: p.block, locality: p.locality, area: p.area == null ? "" : String(p.area), unit: p.unit || "Katha", price: String(p.price), verified: !!p.verified, sample: isSample(p), featured: !!p.featured, listingType: p.listingType || "sale", title: p.title[0], titleHi: p.title[1] || "", titleUr: p.title[2] || "", desc: (p.desc || PROP_DESC[p.id] || [""])[0], image: p.image || "", gallery: (p.gallery || []).slice(), videos: [].concat(p.videos || [], p.video || []).filter((v, i, arr) => v && arr.indexOf(v) === i), mapUrl: p.mapUrl || "", lat: p.lat == null ? "" : String(p.lat), lng: p.lng == null ? "" : String(p.lng) }); window.scrollTo(0, 0); };
   const save = (e) => {
     e.preventDefault();
     const er = {};
@@ -369,7 +370,7 @@ function AdminProps({ db, commit, toast }) {
     if (hasLa !== hasLn) er.lat = "Enter both latitude and longitude.";
     else if (hasLa && (!(Math.abs(Number(f.lat)) <= 90) || !(Math.abs(Number(f.lng)) <= 180))) er.lat = "Latitude must be -90 to 90 and longitude -180 to 180.";
     setErr(er); if (Object.keys(er).length) return;
-    const p = { id: f.id || "p" + Date.now().toString(36), category: f.category, block: f.block, locality: f.locality.trim(), area: f.area === "" ? null : Number(f.area), unit: f.unit, price: Number(f.price), verified: f.verified, featured: !!f.featured, listingType: f.listingType, label: "Showcase property", title: [f.title.trim(), f.titleHi.trim() || f.title.trim(), f.titleUr.trim() || f.title.trim()], image: f.image, gallery: f.gallery.slice(0, 12), videos: f.videos.slice(0, 6), video: "", mapUrl: f.mapUrl.trim(), lat: f.lat.trim() === "" ? null : Number(f.lat), lng: f.lng.trim() === "" ? null : Number(f.lng) };
+    const p = { id: f.id || "p" + Date.now().toString(36), category: f.category, block: f.block, locality: f.locality.trim(), area: f.area === "" ? null : Number(f.area), unit: f.unit, price: Number(f.price), verified: f.verified, sample: !!f.sample, featured: !!f.featured, listingType: f.listingType, label: "Showcase property", title: [f.title.trim(), f.titleHi.trim() || f.title.trim(), f.titleUr.trim() || f.title.trim()], image: f.image, gallery: f.gallery.slice(0, 12), videos: f.videos.slice(0, 6), video: "", mapUrl: f.mapUrl.trim(), lat: f.lat.trim() === "" ? null : Number(f.lat), lng: f.lng.trim() === "" ? null : Number(f.lng) };
     if (f.desc.trim()) p.desc = [f.desc.trim(), f.desc.trim(), f.desc.trim()];
     commit((d) => { const cur = d.properties || SEED_PROPERTIES.map((x) => ({ ...x })); d.properties = f.id ? cur.map((x) => (x.id === f.id ? { ...x, ...p, visible: x.visible !== false } : x)) : cur.concat({ ...p, visible: true }); });
     toast("Property saved"); setF(blankProp);
@@ -393,6 +394,7 @@ function AdminProps({ db, commit, toast }) {
         {I("price", "Price (₹)", { dir: "ltr", inputMode: "numeric", placeholder: "e.g. 2600000" })}
         <Field id="ap-type" label="Listing type"><PickBtn id="ap-type" noSearch title="Listing type" value={f.listingType} onChange={(v) => set("listingType")({ target: { value: v } })} options={[{ v: "sale", l: "Sale" }, { v: "rent", l: "Rent (shows /mo)" }]} /></Field>
         <label className="chk"><input id="ap-verified" type="checkbox" checked={f.verified} onChange={set("verified")} /> Admin-verified</label>
+        <label className="chk"><input id="ap-sample" type="checkbox" checked={!!f.sample} onChange={set("sample")} /> Sample listing (not a real property: shown with a "Sample listing" tag and never as verified)</label>
         <label className="chk"><input id="ap-featured" type="checkbox" checked={!!f.featured} onChange={set("featured")} /> Show in the top product strip (home page)</label>
         <h4 className="adm-sec"><b>3</b>Main photo</h4>
         {f.image && f.image.indexOf("data:") === 0

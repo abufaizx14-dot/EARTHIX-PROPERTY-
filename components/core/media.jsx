@@ -57,7 +57,14 @@ function SceneSvg({ category, label, eager, variant = 0 }) {
   return <img className="scene" src={sceneUrl(id, variant)} alt={label} width={400} height={300} decoding="async" loading={eager ? "eager" : "lazy"} onError={(e) => { const d = sceneDataUrl(id, variant); if (e.currentTarget.src !== d) e.currentTarget.src = d; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />;
 }
 
-const resizeUrl = (u, w) => (/images\.unsplash\.com|images\.pexels\.com/.test(u) ? u.replace(/([?&]w=)\d+/, "$1" + w) : u);
+const CDN_RE = /images\.unsplash\.com|images\.pexels\.com/;
+const resizeUrl = (u, w) => (CDN_RE.test(u) ? (/[?&]w=\d+/.test(u) ? u.replace(/([?&]w=)\d+/, "$1" + w) : u + (u.includes("?") ? "&" : "?") + "w=" + w) : u);
+// Unsplash can send WebP/AVIF by itself (auto=format) at a lower quality: much smaller files, same picture.
+const withFmt = (u) => (/images\.unsplash\.com/.test(u) && !/[?&]auto=/.test(u) ? u + (u.includes("?") ? "&" : "?") + "auto=format&q=70" : u);
+const IMG_WIDTHS = [480, 720, 960];
+const IMG_SIZES = "(max-width: 700px) 100vw, 640px";
+// srcset for photos from Unsplash / Pexels, so a phone downloads a phone-sized picture instead of one made for a big screen.
+const srcSetFor = (u) => (CDN_RE.test(u) ? IMG_WIDTHS.map((w) => resizeUrl(withFmt(u), w) + " " + w + "w").join(", ") : undefined);
 
 function SafeImg({ src, category, alt, width = 800, height = 600, className = "", eager = false }) {
   const [failed, setFailed] = useState(false);
@@ -66,7 +73,7 @@ function SafeImg({ src, category, alt, width = 800, height = 600, className = ""
   if (sv !== null || !src || failed) return <SceneSvg category={category} label={alt} eager={eager} variant={sv === null ? 0 : sv} />;
   // Supabase Storage and local images go through next/image (Cloudflare Images binding); other hosts keep a plain <img>
   if (src.startsWith("/") || (process.env.NEXT_PUBLIC_SUPABASE_URL && src.startsWith(process.env.NEXT_PUBLIC_SUPABASE_URL + "/storage/"))) return <Image className={className} src={src} alt={alt} width={width} height={height} priority={eager} fetchPriority={eager ? "high" : undefined} sizes="(max-width: 700px) 100vw, 640px" onError={() => setFailed(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />;
-  return <img className={className} src={resizeUrl(src, width)} alt={alt} width={width} height={height} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding={eager ? "sync" : "async"} referrerPolicy="no-referrer" onError={() => setFailed(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />;
+  return <img className={className} src={resizeUrl(withFmt(src), Math.min(width, 800))} srcSet={srcSetFor(src)} sizes={srcSetFor(src) ? IMG_SIZES : undefined} alt={alt} width={width} height={height} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding={eager ? "sync" : "async"} referrerPolicy="no-referrer" onError={() => setFailed(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />;
 }
 
-export { ICON_PATHS, Icon, SCENE_COLORS, SafeImg, SceneSvg, WhatsAppIcon, resizeUrl };
+export { ICON_PATHS, IMG_SIZES, Icon, SCENE_COLORS, SafeImg, SceneSvg, WhatsAppIcon, resizeUrl, srcSetFor, withFmt };

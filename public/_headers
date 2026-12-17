@@ -2,6 +2,15 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/logo.webp
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/og.jpg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/og-earthix.jpg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 /sw.js
   Cache-Control: no-cache
   Service-Worker-Allowed: /

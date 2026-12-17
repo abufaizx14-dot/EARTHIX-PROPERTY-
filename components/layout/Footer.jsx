@@ -65,7 +65,7 @@ function FooterInner({ settings }) {
   return (
     <>
     <FooterMap settings={settings} />
-    <footer className="pf">
+    <footer className="pf" data-nosnippet>
       <div className="wrap pf-in">
         <div className="pf-brand"><Logo uid="f" /><p className="pf-tag">{t("footTag")}</p></div>
         <div className="pf-rule" aria-hidden="true" />
@@ -73,15 +73,15 @@ function FooterInner({ settings }) {
           <nav aria-label={tr("PROPERTIES")}><h4>{tr("PROPERTIES")}</h4>{CATEGORIES.slice(0, 6).map((c) => <A key={c.slug} href={"#/buy/" + c.slug}>{c.name[LANG_IDX[lang]]}</A>)}</nav>
           <nav aria-label={tr("COMPANY")}><h4>{tr("COMPANY")}</h4>{company.map(([n, h]) => <A key={h} href={"#/" + h}>{tr(n)}</A>)}</nav>
         </div>
-        <div className="pf-contact">
-          <span dir="ltr">{settings.phones.join(" · ")}</span>
-          <span dir="ltr">{settings.email}</span>
+        <div className="pf-contact" data-nosnippet>
+          <span dir="ltr">{settings.phones.join(" · ")}</span>{" "}
+          <span dir="ltr">{settings.email}</span>{" "}
           <span>{pick(settings.address, lang)}</span>
           <A href={settings.map} target="_blank" rel="noopener noreferrer" className="pf-dir">{tr("Get Directions")} ↗</A>
         </div>
         <div className="pf-soc"><SocialRow settings={settings} /></div>
         <p className="pf-copy">© 2026 {BRAND[LANG_IDX[lang] ?? 0]}. {tr("All rights reserved.")}<br />
-          <A href="#/legal?tab=terms">{tr("Terms")}</A><i>·</i><A href="#/legal?tab=privacy">{tr("Privacy")}</A><i>·</i><A href="#/legal?tab=cookies">{tr("Cookies")}</A><i>·</i><A href="#/legal?tab=rights">{L3(lang, "Your data rights", "आपके डेटा अधिकार", "آپ کے ڈیٹا کے حقوق")}</A><i>·</i><button type="button" className="pf-lnk" onClick={openConsent}>{L3(lang, "Privacy settings", "प्राइवेसी सेटिंग्स", "پرائیویسی سیٹنگز")}</button><i>·</i><A href="#/legal?tab=disclaimer">{tr("Disclaimer")}</A><i>·</i><A href="#/admin">{tr("Admin")}</A>
+          <A href="#/legal?tab=terms">{tr("Terms")}</A><i>·</i><A href="#/legal?tab=privacy">{tr("Privacy")}</A><i>·</i><A href="#/legal?tab=cookies">{tr("Cookies")}</A><i>·</i><A href="#/legal?tab=rights">{L3(lang, "Your data rights", "आपके डेटा अधिकार", "آپ کے ڈیٹا کے حقوق")}</A><i>·</i><button type="button" className="pf-lnk" onClick={openConsent}>{L3(lang, "Privacy settings", "प्राइवेसी सेटिंग्स", "پرائیویسی سیٹنگز")}</button><i>·</i><A href="#/legal?tab=disclaimer">{tr("Disclaimer")}</A>
         </p>
       </div>
     </footer>

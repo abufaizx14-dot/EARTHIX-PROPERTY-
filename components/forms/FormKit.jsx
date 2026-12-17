@@ -410,17 +410,30 @@ function FormProgress({ kind, g }) {
   const got = g[0].filter(Boolean).length + g[1].filter(Boolean).length;
   const pct = Math.round((got / tot) * 100);
   const d0 = g[0].every(Boolean), d1 = g[1].every(Boolean);
+  const f0 = g[0].filter(Boolean).length / g[0].length, f1 = g[1].filter(Boolean).length / g[1].length;
   const nodes = [
-    { l: ["Your details", "आपकी जानकारी", "آپ کی تفصیل"], on: d0, cur: !d0 },
-    { l: ["Property", "प्रॉपर्टी", "پراپرٹی"], on: d1, cur: d0 && !d1 },
-    { l: ["Ready", "तैयार", "تیار"], on: d0 && d1, cur: false },
+    { l: ["Your details", "आपकी जानकारी", "آپ کی تفصیل"], on: d0, cur: !d0, f: f0 },
+    { l: ["Property", "प्रॉपर्टी", "پراپرٹی"], on: d1, cur: d0 && !d1, f: f1 },
+    { l: ["Ready", "तैयार", "تیار"], on: d0 && d1, cur: false, f: 0 },
   ];
+  const title = { sell: ["Your sale enquiry", "आपकी बिक्री पूछताछ", "آپ کی فروخت کی دریافت"], buy: ["Your buying brief", "आपकी खरीद ज़रूरत", "آپ کی خریداری کی ضرورت"], rent: ["Your rental listing", "आपकी किराया लिस्टिंग", "آپ کی کرایہ لسٹنگ"] }[kind] || ["Your enquiry", "आपकी पूछताछ", "آپ کی دریافت"];
   const sub = pct === 100 ? ["All set. Press send below.", "सब तैयार। नीचे भेजें दबाएँ।", "سب تیار۔ نیچے بھیجیں دبائیں۔"] : [got + " of " + tot + " done", got + " / " + tot + " पूरा", got + " / " + tot + " مکمل"];
+  const R = 24, C = 2 * Math.PI * R;
   return (
     <div className={"fprog " + kind + (pct === 100 ? " full" : "")} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={["Form progress", "फ़ॉर्म की प्रगति", "فارم کی پیش رفت"][i]}>
-      <div className="fprog-top"><span className="fprog-sub">{sub[i]}</span><span className="fprog-pct"><b>{pct}</b>%</span></div>
-      <div className="fprog-track"><i style={{ width: pct + "%" }} /></div>
-      <ol className="fprog-nodes">{nodes.map((n, k) => <li key={k} className={n.on ? "on" : n.cur ? "cur" : ""}><b>{n.on ? "✓" : k + 1}</b><span>{n.l[i]}</span></li>)}</ol>
+      <div className="fprog-top">
+        <div className="fprog-ring" aria-hidden="true">
+          <svg viewBox="0 0 56 56" width="56" height="56"><defs><linearGradient id={"fpg-" + kind} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f6dc9c" /><stop offset="1" stopColor="#c28b36" /></linearGradient></defs><circle cx="28" cy="28" r={R} className="fprog-ring-bg" /><circle cx="28" cy="28" r={R} className="fprog-ring-fg" stroke={"url(#fpg-" + kind + ")"} strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} transform="rotate(-90 28 28)" /></svg>
+          <span><b>{pct}</b><i>%</i></span>
+        </div>
+        <div className="fprog-txt"><strong>{title[i]}</strong><span className="fprog-sub">{sub[i]}</span></div>
+      </div>
+      <ol className="fprog-nodes">{nodes.map((n, k) => (
+        <li key={k} className={n.on ? "on" : n.cur ? "cur" : ""} style={{ "--f": n.on ? 1 : n.f }}>
+          <span className="fp-med">{n.on ? <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg> : <b>{k + 1}</b>}</span>
+          <span className="fp-lbl">{n.l[i]}</span>
+        </li>
+      ))}</ol>
     </div>
   );
 }

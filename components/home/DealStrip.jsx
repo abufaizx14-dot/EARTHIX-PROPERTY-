@@ -1,4 +1,5 @@
 "use client";
+import { isSample } from "@/lib/app/sample";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/components/core/hooks";
 import { pick, useLang } from "@/components/core/lang";
@@ -75,7 +76,7 @@ function DealStrip({ more }) {
     <section ref={boxRef} className={"ds" + (seen ? " seen" : "")} aria-label={title}>
       <div className="ds-head">
         <h3><span className="ds-bar" aria-hidden="true" />{title}</h3>
-        <A href="#/buy" className="ds-all">{L("View all", "सभी देखें", "سب دیکھیں")} ›</A>
+        <A href="#/buy" className="ds-all" aria-label={L("View all properties for sale", "बिक्री की सभी प्रॉपर्टी देखें", "فروخت کی تمام پراپرٹیز دیکھیں")}>{L("View all", "सभी देखें", "سب دیکھیں")} ›</A>
       </div>
       <div className="ds-wrap" onMouseEnter={hold} onMouseLeave={free} onTouchStart={hold} onTouchEnd={free} onFocus={hold} onBlur={free}>
         {pages > 1 && <button type="button" className="ds-arrow prev" aria-label={L("Previous", "पिछला", "پچھلا")} onClick={() => goTo((page - 1 + pages) % pages)}>‹</button>}
@@ -113,13 +114,14 @@ function HeroExtras() {
   const L = (en, hi, ur) => [en, hi, ur || en][li];
   const [cat, setCat] = useState(""), [blk, setBlk] = useState("");
   const props = allProps();
+  const realCount = props.filter((p) => !isSample(p)).length;
   const go = (e) => { e.preventDefault(); navigate("#/buy" + (cat ? "/" + cat : "") + (blk ? "?block=" + encodeURIComponent(blk) : "")); };
   const stats = [
-    [props.length, L("Showcase listings", "शोकेस लिस्टिंग", "شو کیس لسٹنگ"), "#/buy", "home"],
+    realCount ? [realCount, L("Listings", "लिस्टिंग", "لسٹنگ"), "#/buy", "home"] : [props.length, L("Sample listings", "नमूना लिस्टिंग", "نمونہ لسٹنگ"), "#/buy", "home"],
     [props.filter((p) => p.verified).length, L("Admin-verified", "एडमिन-सत्यापित", "ایڈمن سے تصدیق شدہ"), "#/buy?verified=1", "shield"],
     [CATEGORIES.length, L("Property types", "प्रॉपर्टी के प्रकार", "پراپرٹی کی اقسام"), "#/categories", "layers"],
     [BLOCKS.length, L("Blocks covered", "ब्लॉक कवर", "بلاک"), "#/buy", "pin"],
-  ];
+  ].filter((x) => x[0] > 0); // a counter that would read "0" is left out, never inflated or faked
   return (
     <div className="hx" onClick={(e) => e.stopPropagation()}>
       <DealStrip />

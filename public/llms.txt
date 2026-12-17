@@ -1,12 +1,23 @@
-# Earthix Property (also written Earthix, EarthixProperty)
-> Earthix Property is an independent property dealer in Saharsa, Bihar, India (office near Madni Jama Masjid, Simri Bakhtiyarpur area). It helps people buy, sell and rent farmland, plots, road-touch land, houses and shops. Listings are private and admin-verified; commission is told upfront. Founders: Abuzar Gaffari and Abu Faiz.
+# Earthix Property
 
-## Pages
-- Home: /en  (Hindi /hi, Urdu /ur)
-- Properties for sale: /en/properties
-- Sell your property privately: /en/sell
-- Share a buying requirement: /en/buy-request
-- Rent: /en/rent
-- Land unit converter and EMI calculator: /en/tools
-- Contact: /en/contact
-- FAQ: /en/faq
+> Earthix Property is a property dealer in Saharsa district, Bihar, India. It helps people buy, sell and rent farmland, plots, road-touch land, houses and shops through private introductions. Founders: Abuzar Gaffari and Abu Faiz. Pages are available in English, Hindi and Urdu.
+
+## Main pages
+
+- [Home](https://earthixproperty.in/en): what Earthix Property does and the latest listings
+- [Properties for sale](https://earthixproperty.in/en/properties): browse land, plots, houses and shops in Saharsa district
+- [Rent](https://earthixproperty.in/en/rent): rental listings and how to list a rental
+- [Sell your property](https://earthixproperty.in/en/sell): send details about a property you want to sell
+- [Share a buying requirement](https://earthixproperty.in/en/buy-request): tell us what you want to buy
+- [Tools](https://earthixproperty.in/en/tools): land unit converter and EMI calculator
+
+## Help
+
+- [FAQ](https://earthixproperty.in/en/faq): common questions
+- [How it works](https://earthixproperty.in/en/how-it-works): the steps from request to introduction
+- [Contact](https://earthixproperty.in/en/contact): phone, address and map
+
+## Other languages
+
+- [Hindi home](https://earthixproperty.in/hi)
+- [Urdu home](https://earthixproperty.in/ur)

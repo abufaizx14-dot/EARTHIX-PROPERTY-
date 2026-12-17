@@ -1,3 +1,20 @@
+## Round 37 (v37)
+- Sell / Buy / Rent progress pipeline redesigned: gold progress ring, gold-rimmed medallion steps joined by lines that fill as fields are done, glowing current step, check mark when done. Same props and accessibility (role=progressbar).
+- Google title/description: home title is now "Earthix Property | Premium Land, Plots & Homes in Saharsa" (no "dealer" word) with a clean English description (Hindi and Urdu versions too). Removed the "Zameen, Plot, Ghar, Dukan" suffix.
+- Footer contact block is marked data-nosnippet and has spaces between phone, email and address, so Google cannot glue them into the snippet.
+- New 1200x630 royal share card public/og-earthix.jpg (also copied to og.jpg). og:image, twitter:image (summary_large_image), JSON-LD image all point to it; new file name makes WhatsApp/Facebook/Google drop the old cached picture.
+- BUG FIX: fallback domain in lib/app/constants.js was "eartixproperty.in" (typo, missing h). It is used for canonical/og/sitemap when NEXT_PUBLIC_SITE_URL is not set. Now "earthixproperty.in". Please also set NEXT_PUBLIC_SITE_URL=https://earthixproperty.in in Cloudflare build variables.
+
+## Round 36 - hero strip and Tools studio
+- Hero: the 3 trust boxes (100% private / Transparent commission / Admin-verified listings) are now one glass strip inside the card, flush at its bottom edge on every width.
+- Tools page redesigned as a royal "studio": ink and gold header cards, tabs on phone and two cards side by side on desktop. Unit converter: big value box, unit chips, Sq ft featured, result grid. EMI: amount, rate and years with sliders, amount in words, EMI result panel with principal / interest donut and total payable. (new file components/tools/ToolsStudio.jsx)
+
+## Round 35 - your three decisions
+- Verified only on real listings, "Sample listing" tag on samples, admin "Sample listing" tick; calendar without invented Filling fast / Full; only WhatsApp icon unless a real URL is saved; card verified logo made small. Details in AUDIT-v35.md.
+
+## Round 34 - PageSpeed, trust and accessibility (see AUDIT-v34.md)
+- Hero and banner sliders load only the first picture first; fonts no longer block the first paint and unused fonts are gone; photo srcset; real counter numbers in HTML; footer Admin link removed; HSTS, COOP and CSP Report-Only; llms.txt fixed; 48 px tap targets, darker orange for contrast, smaller cookie card, distinct link labels.
+
 ## Round 32-33 - Cloudflare Error 1102 on admin login
 - Admin pages no longer render the whole public property/review list on the server (middleware marks admin requests, layout sends only settings and locations). Admin loads its own data in the browser, so the server work per admin request is much smaller.
 - Installed app / PWA "Application error": after a new deploy old tabs and the installed app hold old script names. New `lib/app/reload.js` + `app/global-error.js` + page `error.js` + AppShell listeners reload once quietly (max 1 per minute, no loop) and clear the old Earthix cache.

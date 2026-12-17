@@ -139,25 +139,9 @@ function svc(key, lang) {
   return a[i] || a[0] || SERVICE_DEFAULT[key][i] || SERVICE_DEFAULT[key][0];
 }
 
+// The real number is in the HTML from the first byte (no "0+" for search engines, slow phones or visitors without JavaScript).
 function CountUp({ to }) {
-  const ref = useRef(null);
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    if (!("IntersectionObserver" in window) || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) { setV(to); return undefined; }
-    let raf = 0;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const t0 = performance.now();
-      const tick = (t) => { const k = Math.min(1, (t - t0) / 1400); setV(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(tick); };
-      raf = requestAnimationFrame(tick);
-    });
-    io.observe(el);
-    return () => { io.disconnect(); cancelAnimationFrame(raf); };
-  }, [to]);
-  return <span ref={ref}>{v}</span>;
+  return <span>{to}</span>;
 }
 
 export { CountUp, INFO, InfoHost, SERVICE_DEFAULT, openInfo, svc };

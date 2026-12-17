@@ -78,11 +78,27 @@ function HeroBanner({ slides, onBook }) {
   const paused = useRef(false), st = useRef(null), box = useRef(null);
   const cur = i >= n ? 0 : i;
   const go = useCallback((d) => setI((v) => ((v >= n ? 0 : v) + d + n) % n), [n]);
+  // Slide pictures other than the first are downloaded only after the page has loaded and the browser is idle (or when the visitor swipes),
+  // and then only the visible slide and its two neighbours. Before, all pictures were requested together with the first screen.
+  const [warm, setWarm] = useState(false);
+  const [seen, setSeen] = useState([0]);
+  useEffect(() => {
+    if (n < 2) return undefined;
+    let t = 0;
+    const fire = () => { t = window.setTimeout(() => setWarm(true), 1200); };
+    const idle = () => { if ("requestIdleCallback" in window) window.requestIdleCallback(fire, { timeout: 5000 }); else fire(); };
+    if (document.readyState === "complete") idle(); else window.addEventListener("load", idle, { once: true });
+    return () => { window.clearTimeout(t); window.removeEventListener("load", idle); };
+  }, [n]);
+  useEffect(() => {
+    if (n < 2 || (!warm && cur === 0)) return;
+    setSeen((v) => { const add = [cur, (cur + 1) % n, (cur - 1 + n) % n].filter((k) => v.indexOf(k) < 0); return add.length ? v.concat(add) : v; });
+  }, [warm, cur, n]);
   useEffect(() => {
     if (n < 2 || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return undefined;
-    const id = setInterval(() => { if (!paused.current && HOME_ACTIVE.v && !document.hidden) go(1); }, 5200);
+    const id = setInterval(() => { if (warm && !paused.current && HOME_ACTIVE.v && !document.hidden) go(1); }, 5200);
     return () => clearInterval(id);
-  }, [go, n]);
+  }, [go, n, warm]);
   const down = (e) => { if (e.pointerType === "mouse" && e.button !== 0) return; st.current = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, on: false }; paused.current = true; };
   const move = (e) => {
     const s = st.current; if (!s || s.id !== e.pointerId) return;
@@ -107,7 +123,7 @@ function HeroBanner({ slides, onBook }) {
             const g = HERO_THEMES[s.theme] || HERO_THEMES.orange;
             return (
               <div className={"hbn-slide" + (s.img ? " ph" : "")} key={k} role="group" aria-roledescription="slide" aria-label={(k + 1) + " / " + n} aria-hidden={k !== cur} style={s.img ? undefined : { background: "linear-gradient(135deg," + g[0] + "," + g[1] + ")" }}>
-                {s.img ? <><SafeImg src={s.img} category="plots" alt="" width={1200} height={700} eager={k === 0} /><i className="hbn-ov" /></> : <><i className="hbn-c1" /><i className="hbn-c2" /></>}
+                {s.img ? <>{(k === 0 || seen.indexOf(k) >= 0) && <SafeImg src={s.img} category="plots" alt="" width={800} height={470} eager={k === 0} />}<i className="hbn-ov" /></> : <><i className="hbn-c1" /><i className="hbn-c2" /></>}
                 <div className="hbn-body">
                   {s.icon ? <span className="hbn-ic" aria-hidden="true">{s.icon}</span> : null}
                   <div className="hbn-tx">
@@ -115,7 +131,7 @@ function HeroBanner({ slides, onBook }) {
                     {pick(s.sub, lang) ? <p className="hbn-s">{pick(s.sub, lang)}</p> : null}
                   </div>
                 </div>
-                {cta(s) && s.href ? <A className="hbn-cta" href={s.href} tabIndex={k === cur ? 0 : -1} onClick={(e) => open(e, s.href)}>{cta(s)} <span aria-hidden="true">›</span></A> : null}
+                {cta(s) && s.href ? <A className="hbn-cta" href={s.href} aria-label={cta(s) + (pick(s.title, lang) ? " – " + pick(s.title, lang) : "")} tabIndex={k === cur ? 0 : -1} onClick={(e) => open(e, s.href)}>{cta(s)} <span aria-hidden="true">›</span></A> : null}
               </div>
             );
           })}

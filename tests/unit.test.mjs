@@ -59,6 +59,7 @@ test("SEO: brand spellings are in the structured data and files exist", () => {
   const seo = read("lib/seo.js");
   for (const v of ["Earthix", "EarthixProperty", "Earthix Property"]) assert.ok(seo.includes('"' + v + '"'), v);
   assert.ok(fs.existsSync(path.join(root, "public/og.jpg")));
+  assert.ok(fs.existsSync(path.join(root, "public/og-earthix.jpg")));
   assert.match(read("app/robots.js"), /sitemap/);
 });
 
@@ -172,4 +173,43 @@ test("round 31: the website menu shows admin sections inside the admin", () => {
   assert.match(h, /Back to website/);
   const adm = fs.readFileSync(path.join(root, "components/admin/Admin.jsx"), "utf8");
   assert.doesNotMatch(adm, /adm-menubtn/);
+});
+
+test("round 34: fonts do not block, unused font gone, real counters, no public admin link, headers", () => {
+  const head = read("lib/app/head.js"), layout = read("app/[locale]/layout.js");
+  assert.ok(!/Cormorant/.test(head), "unused Cormorant font removed");
+  assert.ok(/fontBootScript\(locale\)/.test(layout) && /<noscript><link rel="stylesheet"/.test(layout), "fonts are added by a script, plain link only inside noscript");
+  assert.ok(/return <span>\{to\}<\/span>/.test(read("components/home/Info.jsx")), "counter renders the real number");
+  assert.ok(!/#\/admin/.test(read("components/layout/Footer.jsx")), "no admin link in the footer");
+  const cfg = read("next.config.js");
+  assert.ok(/Strict-Transport-Security/.test(cfg) && /Content-Security-Policy-Report-Only/.test(cfg) && /Cross-Origin-Opener-Policy/.test(cfg));
+  const llms = read("public/llms.txt");
+  assert.ok(/^# /.test(llms) && /^> /m.test(llms) && /\]\(https:\/\/earthixproperty\.in/.test(llms), "llms.txt follows the format");
+  assert.ok(/seen\.indexOf\(k\) >= 0/.test(read("components/home/HeroCard.jsx")), "hero slides after the first are mounted lazily");
+});
+
+test("round 35: no invented availability, no guessed social links, sample listings never verified", () => {
+  const m = read("components/forms/Meeting.jsx");
+  assert.ok(!/Filling fast|Few left|free slots/.test(m), "calendar shows no invented fill state");
+  assert.ok(!/search\/top|explore\/search/.test(read("components/layout/SocialMap.jsx")), "no search-page stand-in for social icons");
+  const s = read("lib/app/sample.js");
+  assert.ok(/SEED_ID/.test(s) && /verified: false/.test(s), "sample helper clears the verified flag");
+  assert.ok(/isSample\(p\) && <span className="tag"/.test(read("components/property/PropertyCard.jsx")), "tag only on sample cards");
+});
+
+test("round 36: hero trust strip is a direct child of the card, tools page uses the studio", () => {
+  const h = read("components/home/HeroCard.jsx");
+  assert.ok(h.indexOf('className="hc-chips"') > h.indexOf('</div>', h.indexOf('className="hc-body"')), "chips are outside hc-body");
+  assert.ok(/ToolsStudio/.test(read("components/pages/PropertyPages.jsx")));
+  const ts = read("components/tools/ToolsStudio.jsx");
+  assert.ok(/id="emi-amt"/.test(ts) && /id="cv-val"/.test(ts) && /type="range"/.test(ts));
+});
+
+test("round 37: english branded home title, nosnippet footer, correct domain fallback", () => {
+  const seo = fs.readFileSync(path.join(root, "lib/seo.js"), "utf8");
+  assert.ok(seo.includes("Premium Land, Plots & Homes in Saharsa"));
+  assert.ok(!seo.includes("Zameen, Plot, Ghar, Dukan"));
+  assert.ok(seo.includes("OG_IMAGE_PATH"));
+  assert.ok(fs.readFileSync(path.join(root, "components/layout/Footer.jsx"), "utf8").includes("data-nosnippet"));
+  assert.ok(!fs.readFileSync(path.join(root, "lib/app/constants.js"), "utf8").includes("eartixproperty"));
 });

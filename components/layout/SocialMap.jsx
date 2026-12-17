@@ -31,21 +31,15 @@ const socOk = (u) => /^https?:\/\//i.test(String(u || "").trim());
 function SocialRow({ settings }) {
   const { lang } = useLang();
   const soc = settings.socials || {};
-  const q = encodeURIComponent("EARTHIX PROPERTY");
-  const fb = {
-    facebook: "https://www.facebook.com/search/top?q=" + q,
-    instagram: "https://www.instagram.com/explore/search/keyword/?q=" + q,
-    x: "https://x.com/search?q=" + q,
-    linkedin: "https://www.linkedin.com/search/results/all/?keywords=" + q,
-    youtube: "https://www.youtube.com/results?search_query=" + q,
-    telegram: "https://t.me/share/url?url=" + encodeURIComponent("https://" + WEB) + "&text=" + q,
-  };
-  const href = (id) => (id === "whatsapp" ? waLink(settings.whatsapp, waText("general", {}, lang)) : socOk(soc[id]) ? String(soc[id]).trim() : fb[id]);
+  // Only icons with a real, saved address are shown. No guessed profile and no search-page stand-in. WhatsApp uses the saved number.
+  const href = (id) => (id === "whatsapp" ? waLink(settings.whatsapp, waText("general", {}, lang)) : socOk(soc[id]) ? String(soc[id]).trim() : "");
+  const list = SOC_LIST.filter(([id]) => !!href(id));
+  if (!list.length) return null;
   return (
     <div className="sx-wrap">
       <h4 className="sx-h">{tr("FOLLOW US")}</h4>
       <div className="sx-row">
-        {SOC_LIST.map(([id, name, bg, solid]) => (
+        {list.map(([id, name, bg, solid]) => (
           <A key={id} href={href(id)} target="_blank" rel="noopener noreferrer" className="sx" aria-label={name} title={name} style={{ "--sb": bg, "--ss": solid }}>
             <i aria-hidden="true">{id === "whatsapp" ? <WhatsAppIcon size={22} /> : SOC_GLYPH[id]}</i>
             <span>{name}</span>

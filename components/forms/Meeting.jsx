@@ -67,16 +67,16 @@ function mtBooked(meetings) {
 
 function mtSlotState(ymd, s, booked, now) {
   if (ymd === ymdLocal(now) && s.min <= now.getHours() * 60 + now.getMinutes() + 30) return { st: "past", left: 0 };
-  const used = booked[ymd + "|" + s.v] || 0;
-  return used >= MT_CAP ? { st: "booked", left: 0 } : { st: "free", left: MT_CAP - used };
+  // Availability is NOT shown from booking counts: a visitor's browser only knows its own bookings, so a fill state would be invented.
+  // The team confirms every time by phone, so a slot is open unless the time has passed.
+  return { st: "free", left: MT_CAP };
 }
 
 function mtDay(ymd, booked, now) {
   if (ymd < ymdLocal(now) || isSunday(ymd)) return { free: 0, total: 0, state: "off" };
   let free = 0, total = 0;
   MT_SLOTS.forEach((s) => { const x = mtSlotState(ymd, s, booked, now); if (x.st === "past") return; total++; if (x.st === "free") free++; });
-  const r = total ? free / total : 0;
-  return { free, total, state: !free ? "full" : r > 0.5 ? "open" : r > 0.25 ? "fill" : "few" };
+  return { free, total, state: free ? "open" : "off" };
 }
 
 
@@ -148,13 +148,11 @@ function MeetingModalInner({ settings, toast }) {
       const si = MT_SLOTS.find((s) => s.v === f.slot);
       const st = si ? mtSlotState(f.date, si, mtBooked(getDb().meetings), new Date()).st : "booked";
       if (st === "past") er.slot = L("This time has already passed. Choose a later slot.", "यह समय निकल चुका है। बाद का स्लॉट चुनें।", "یہ وقت گزر چکا ہے۔ بعد کا سلاٹ چنیں۔");
-      else if (st === "booked") er.slot = "This slot is full. Choose another.";
     }
     if (!cap) er.ans = "Please complete the security check.";
     const db = getDb(); const nowMs = Date.now();
     const recent = (db.rate || []).filter((x) => nowMs - x < 600000);
     if (!Object.keys(er).length && recent.length >= 5) er.form = "Too many bookings. Try again in 10 minutes.";
-    if (!Object.keys(er).length && (db.meetings || []).filter((m) => m.date === f.date && m.slot === f.slot).length >= MT_CAP) er.slot = "This slot is full. Choose another.";
     setErr(er);
     if (Object.keys(er).length) { setCap(""); scrollErr(); return; }
     const m = { id: makeId("MTG"), acct: acctEmail(), purpose: f.purpose, name: f.name.trim(), mobile: f.mobile, email: f.email, date: f.date, slot: f.slot, bringLater: f.later, status: 2, at: nowMs };
@@ -200,7 +198,7 @@ function MeetingModalInner({ settings, toast }) {
   const lead = new Date(view.y, view.m, 1).getDay();
   const dim = new Date(view.y, view.m + 1, 0).getDate();
   const wdNames = [0, 1, 2, 3, 4, 5, 6].map((i) => mtFmt(ymdLocal(new Date(2023, 0, 1 + i)), lang, { weekday: "short" }));
-  const stText = { open: L("Open", "खुला", "کھلا"), fill: L("Filling fast", "जल्दी भर रहा", "جلد بھر رہا ہے"), few: L("Few left", "कम बचे", "کم باقی"), full: L("Full", "भरा हुआ", "بھرا ہوا"), off: L("Closed", "बंद", "بند") };
+  const stText = { open: L("Open", "खुला", "کھلا"), off: L("Closed", "बंद", "بند") };
   const dayInfo = mtDay(f.date, booked, now);
   const slotsInfo = MT_SLOTS.map((s) => ({ ...s, ...mtSlotState(f.date, s, booked, now) }));
   const counts = [0, 1, 2].map((p) => slotsInfo.filter((s) => s.part === p && s.st === "free").length);
@@ -296,9 +294,7 @@ function MeetingModalInner({ settings, toast }) {
               </div>
               <div className="mt-leg">
                 <span><i className="mt-dot open" /> {stText.open}</span>
-                <span><i className="mt-dot fill" /> {stText.fill}</span>
-                <span><i className="mt-dot few" /> {stText.few}</span>
-                <span><i className="mt-dot full" /> {stText.full}</span>
+                <span><i className="mt-dot off" /> {stText.off}</span>
               </div>
             </div>
             <p className="mt-note">🕘 {HOURS[li]} · {L("Sunday closed", "रविवार बंद", "اتوار بند")}</p>
@@ -307,15 +303,14 @@ function MeetingModalInner({ settings, toast }) {
             <h3 className="mt-h" ref={timeRef}><span className="mt-n">3</span>{L("Pick a time", "समय चुनें", "وقت منتخب کریں")}</h3>
             <div className="mt-dc">
               <div className="mt-dch"><b>{dateLong}</b><span className={"mt-pill " + dayInfo.state}>{stText[dayInfo.state]}</span></div>
-              <div className="mt-bar"><i style={{ width: (dayInfo.total ? Math.round((dayInfo.free / dayInfo.total) * 100) : 0) + "%" }} /></div>
-              <small>{L(dayInfo.free + " free slots", dayInfo.free + " स्लॉट खाली", dayInfo.free + " سلاٹ خالی")}</small>
+              <small>{L(dayInfo.free + " time slots · our team confirms your time by phone", dayInfo.free + " समय स्लॉट · हमारी टीम फ़ोन पर समय पक्का करेगी", dayInfo.free + " وقت کے سلاٹ · ہماری ٹیم فون پر وقت کی تصدیق کرے گی")}</small>
             </div>
             <div className="mt-tabs" role="tablist">
               {MT_PARTS.map((p, i) => (
                 <button key={i} type="button" role="tab" aria-selected={part === i} className={"mt-tab" + (part === i ? " on" : "")} onClick={() => setPart(i)}>{p[li]} <b>{counts[i]}</b></button>
               ))}
             </div>
-            {earliest ? <button type="button" className="mt-early" onClick={() => { setPart(earliest.part); setF((s) => ({ ...s, slot: earliest.v })); setErr((x) => ({ ...x, slot: undefined })); }}>⚡ {L("Earliest free slot:", "सबसे जल्दी खाली स्लॉट:", "سب سے پہلا خالی سلاٹ:")} <b dir="ltr">{fmtSlot(earliest)}</b></button> : null}
+            {earliest ? <button type="button" className="mt-early" onClick={() => { setPart(earliest.part); setF((s) => ({ ...s, slot: earliest.v })); setErr((x) => ({ ...x, slot: undefined })); }}>⚡ {L("Earliest slot:", "सबसे जल्दी का स्लॉट:", "سب سے پہلا سلاٹ:")} <b dir="ltr">{fmtSlot(earliest)}</b></button> : null}
             <div className="mt-slots" dir={rtl ? "rtl" : "ltr"} role="listbox" aria-label={L("Time slots", "समय स्लॉट", "وقت کے سلاٹ")}>
               {shown.map((s) => {
                 const dis = s.st !== "free";
@@ -324,17 +319,14 @@ function MeetingModalInner({ settings, toast }) {
                     className={"mt-s" + (s.st === "booked" ? " booked" : s.st === "past" ? " booked past" : "") + (f.slot === s.v ? " sel" : "")}
                     onClick={() => { setF((x) => ({ ...x, slot: s.v })); setErr((x) => ({ ...x, slot: undefined })); }}>
                     <span className="tm" dir="ltr">{s.h12}:{s.mm}<small>{s.ap}</small></span>
-                    {s.st === "booked" ? <span className="sb bk">{L("Booked", "बुक", "بک")}</span>
-                      : s.st === "past" ? <span className="sb bk">{L("Passed", "बीत गया", "گزر گیا")}</span>
-                      : s.left < MT_CAP ? <span className="sb">{L(s.left + " left", s.left + " बचा", s.left + " باقی")}</span>
+                    {s.st === "past" ? <span className="sb bk">{L("Passed", "बीत गया", "گزر گیا")}</span>
                       : <i className="mt-dot open" />}
                   </button>
                 );
               })}
             </div>
             <div className="mt-leg" style={{ justifyContent: "flex-start" }}>
-              <span><i className="mt-sq" /> {L("Free", "खाली", "خالی")}</span>
-              <span><i className="mt-sq bk" /> {L("Booked", "बुक", "بک")}</span>
+              <span><i className="mt-sq" /> {L("Available", "उपलब्ध", "دستیاب")}</span>
               <span><i className="mt-sq sel" /> {L("Selected", "चुना हुआ", "منتخب")}</span>
             </div>
             <Err m={err.slot} />

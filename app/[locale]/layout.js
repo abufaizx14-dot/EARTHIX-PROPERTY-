@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import AppShell from "@/components/AppShell";
 import { LOCALES } from "@/lib/i18n";
 import { getPublicData } from "@/lib/data";
-import { fontHref } from "@/lib/app/head";
+import { fontHref, fontBootScript } from "@/lib/app/head";
 import { localBusinessLd, websiteLd } from "@/lib/seo";
 import { applyBrand } from "@/lib/app/constants";
 import { themeColor, themeVars } from "@/lib/app/theme";
@@ -33,8 +33,9 @@ export default async function LocaleLayout({ children, params }) {
         <meta name="theme-color" content={"#ffffff"} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href={fontHref("en")} />
-        {locale !== "en" && <link rel="stylesheet" href={fontHref(locale)} />}
+        {/* fonts are added by this tiny script so they never block the first paint; the noscript link is the fallback */}
+        <script dangerouslySetInnerHTML={{ __html: fontBootScript(locale) }} />
+        <noscript><link rel="stylesheet" href={fontHref("en")} /></noscript>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessLd(initial.settings || {})) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd()) }} />
       </head>
