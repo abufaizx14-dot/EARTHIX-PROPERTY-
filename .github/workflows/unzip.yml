@@ -1,4 +1,4 @@
-name: Unzip earthix-property-v33.zip
+name: Unzip earthix-property.zip
 on: workflow_dispatch
 
 permissions:
@@ -13,14 +13,14 @@ jobs:
       - name: Unzip and move to repo root
         run: |
           set +e
-          unzip -o earthix-property-v33.zip
+          unzip -o earthix-property.zip
           code=$?
           set -e
           # exit 1 sirf warning hai, 2 ya usse zyada asli error hai
           if [ "$code" -gt 1 ]; then exit "$code"; fi
           shopt -s dotglob
           cp -a earthix-property/* .
-          rm -rf earthix-property earthix-property-v33.zip
+          rm -rf earthix-property earthix-property.zip
 
       - name: Commit and push
         run: |
