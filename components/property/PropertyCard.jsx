@@ -333,8 +333,6 @@ function CardMedia({ p, title, price }) {
             </div>
           </div>
           <i className="pc-shade" aria-hidden="true" />
-          {isSample(p) && <span className="tag" style={{ top: 10, insetInlineStart: 10 }}>{t("showcaseTag")}</span>}
-          {IMG_ILLUSTRATIVE && <span className="tag" style={{ top: 34, insetInlineStart: 10 }}>{t("illustrative")}</span>}
           {n > 1 && <button type="button" className="pc-arr l" aria-label={t("prev")} onClick={eat(() => go(-1))}>‹</button>}
           {n > 1 && <button type="button" className="pc-arr r" aria-label={t("next")} onClick={eat(() => go(1))}>›</button>}
           <div className="pc-price">{price}</div>

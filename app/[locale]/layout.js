@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import AppShell from "@/components/AppShell";
 import { LOCALES } from "@/lib/i18n";
 import { getPublicData } from "@/lib/data";
+import { stripMedia } from "@/lib/mediaStrip";
 import { fontHref, fontBootScript } from "@/lib/app/head";
 import { localBusinessLd, websiteLd } from "@/lib/seo";
 import { applyBrand } from "@/lib/app/constants";
@@ -20,6 +21,7 @@ export default async function LocaleLayout({ children, params }) {
   // Admin pages fetch their own data in the browser: send only settings and locations so the server page stays small and fast.
   const isAdminRoute = (await headers()).get("x-pm-admin") === "1";
   if (isAdminRoute) initial = { settings: initial.settings, locations: initial.locations };
+  else initial = stripMedia(initial); // uploaded pictures leave the HTML and load as cached files (/api/media/...)
   if (initial.settings) applyBrand(initial.settings);
   return (
     <html lang={locale} dir="ltr" style={themeVars(initial.settings && initial.settings.theme)}>

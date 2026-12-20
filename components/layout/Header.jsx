@@ -137,18 +137,43 @@ function Drawer({ open, onClose, onNav, settings, user, onLogout, onBook, savedC
         <h5 className="dlang">{t("language")}</h5>
         <div className="lsw">{LANGS.map((l) => <button key={l} type="button" lang={l} aria-pressed={lang === l} onClick={() => setLang(l)}>{LANG_NAME[l]}</button>)}</div>
         {adm ? (
-          <>
-            <div className="drawer-foot"><button type="button" className="btn btn-outline" onClick={() => { onClose(); onLogout(); }}>{trEn("Logout", lang)}</button></div>
-            <div className="dr-cta"><A className="btn btn-primary adm-back" href="#/" onClick={onClose}>{"← " + L3(lang, "Back to website", "वेबसाइट पर वापस", "ویب سائٹ پر واپس")}</A></div>
-          </>
+          <div className="dr-acards">
+            <button type="button" className="dr-ac dr-ac-main" onClick={() => { adm.go("ct"); onNav(); }}>
+              <span className="dr-ac-ic"><Icon name="sparkle" size={22} /></span>
+              <span className="dr-ac-tx"><b>{L3(lang, "Website Editor", "वेबसाइट एडिटर", "ویب سائٹ ایڈیٹر")}</b><small>{L3(lang, "Change photos, notices, videos and text", "फ़ोटो, सूचना, वीडियो और टेक्स्ट बदलें", "تصاویر، نوٹس، ویڈیو اور متن بدلیں")}</small></span>
+              <i className="dr-go" aria-hidden="true">›</i>
+            </button>
+            <A className="dr-ac" href="#/" onClick={onClose}>
+              <span className="dr-ac-ic"><Icon name="home" size={22} /></span>
+              <span className="dr-ac-tx"><b>{L3(lang, "View Website", "वेबसाइट देखें", "ویب سائٹ دیکھیں")}</b><small>{L3(lang, "Open the public website", "पब्लिक वेबसाइट खोलें", "پبلک ویب سائٹ کھولیں")}</small></span>
+              <i className="dr-go" aria-hidden="true">›</i>
+            </A>
+            <button type="button" className="dr-ac dr-ac-out" onClick={() => { onClose(); onLogout(); }}>
+              <span className="dr-ac-ic"><Icon name="lock" size={22} /></span>
+              <span className="dr-ac-tx"><b>{L3(lang, "Log out", "लॉग आउट", "لاگ آؤٹ")}</b><small>{L3(lang, "Sign out of this panel", "इस पैनल से साइन आउट करें", "اس پینل سے سائن آؤٹ کریں")}</small></span>
+            </button>
+          </div>
         ) : (
           <>
         <div className="drawer-foot">
           {user ? (
+            isAdmin ? (
+              <div className="dr-acards" style={{ padding: 0 }}>
+                <A className="dr-ac dr-ac-main" href="#/admin" onClick={onClose}>
+                  <span className="dr-ac-ic"><Icon name="sparkle" size={22} /></span>
+                  <span className="dr-ac-tx"><b>{L3(lang, "Admin panel", "एडमिन पैनल", "ایڈمن پینل")}</b><small>{L3(lang, "Leads, listings and website editor", "लीड, लिस्टिंग और वेबसाइट एडिटर", "لیڈز، لسٹنگ اور ویب سائٹ ایڈیٹر")}</small></span>
+                  <i className="dr-go" aria-hidden="true">›</i>
+                </A>
+                <button type="button" className="dr-ac dr-ac-out" onClick={() => { onClose(); onLogout(); }}>
+                  <span className="dr-ac-ic"><Icon name="lock" size={22} /></span>
+                  <span className="dr-ac-tx"><b>{L3(lang, "Log out", "लॉग आउट", "لاگ آؤٹ")}</b><small>{L3(lang, "Sign out of this device", "इस डिवाइस से साइन आउट करें", "اس ڈیوائس سے سائن آؤٹ کریں")}</small></span>
+                </button>
+              </div>
+            ) : (
             <div style={{ display: "grid", gap: 10 }}>
-              <A className="btn btn-primary" href={isAdmin ? "#/admin" : "#/dashboard"} onClick={onClose}>{isAdmin ? trEn("Admin panel", lang) : t("dashboard")}</A>
+              <A className="btn btn-primary" href="#/dashboard" onClick={onClose}>{t("dashboard")}</A>
               <button type="button" className="btn btn-outline" onClick={() => { onClose(); onLogout(); }}>{trEn("Logout", lang)}</button>
-            </div>
+            </div>)
           ) : <A className="btn btn-outline" href="#/login" onClick={onClose}>{trEn("Login / Register", lang)}</A>}
           <div>{pick(settings.address, lang)}</div>
           <div>{pick(settings.hours, lang)}</div>

@@ -62,6 +62,7 @@ function HeroCard({ settings, onBook }) {
   }, [warm, idx, n]);
   // start downloading the first picture at once (before the card paints) so it appears without a coloured flash
   const first = list[0];
+  if (first && first.type !== "video" && /^\/api\/media\//.test(first.src)) { try { preload(first.src, { as: "image", fetchPriority: "high" }); } catch (e) { /* hint only */ } }
   if (first && first.type !== "video" && /^https:\/\//i.test(first.src) && !first.src.startsWith((process.env.NEXT_PUBLIC_SUPABASE_URL || "\u0000") + "/storage/")) { try { const ss = srcSetFor(first.src); preload(resizeUrl(withFmt(first.src), 800), ss ? { as: "image", fetchPriority: "high", imageSrcSet: ss, imageSizes: IMG_SIZES } : { as: "image", fetchPriority: "high" }); } catch (e) { /* hint only */ } }
   useEffect(() => {
     if (n < 2 || reduce) return undefined;

@@ -19,9 +19,9 @@ function CtaBand({ onBook }) {
       <h2 className="h2" style={{ color: "#fff" }}>{H.cta[LANG_IDX[useLang().lang]][0]}</h2>
       <p style={{ margin: "14px auto 22px", maxWidth: 330 }}>{t("ctaSub")}</p>
       <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-        <A className="btn" style={{ background: "#fff", color: "var(--teal-dark)" }} href="#/buy">{t("navBuy")}</A>
-        <A className="btn" style={{ background: "#fff", color: "var(--teal-dark)" }} href="#/sell">{t("navSell")}</A>
-        <button type="button" className="btn" style={{ background: "var(--gold)", color: "#fff" }} onClick={onBook}>{t("bookMeeting")}</button>
+        <A className="btn" style={{ background: "#fff", color: "var(--a11y-d)" }} href="#/buy">{t("navBuy")}</A>
+        <A className="btn" style={{ background: "#fff", color: "var(--a11y-d)" }} href="#/sell">{t("navSell")}</A>
+        <button type="button" className="btn" style={{ background: "#7a5200", color: "#fff" }} onClick={onBook}>{t("bookMeeting")}</button>
       </div>
     </section>
   );

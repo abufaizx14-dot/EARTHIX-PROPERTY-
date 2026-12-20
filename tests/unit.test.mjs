@@ -170,7 +170,7 @@ test("round 30: cookie card, welcome once, Urdu keeps layout", () => {
 test("round 31: the website menu shows admin sections inside the admin", () => {
   const h = fs.readFileSync(path.join(root, "components/layout/Header.jsx"), "utf8");
   assert.match(h, /__pmAdm/);
-  assert.match(h, /Back to website/);
+  assert.match(h, /View Website/); // Round 44: the old "Back to website" button became the View Website card
   const adm = fs.readFileSync(path.join(root, "components/admin/Admin.jsx"), "utf8");
   assert.doesNotMatch(adm, /adm-menubtn/);
 });
@@ -194,7 +194,8 @@ test("round 35: no invented availability, no guessed social links, sample listin
   assert.ok(!/search\/top|explore\/search/.test(read("components/layout/SocialMap.jsx")), "no search-page stand-in for social icons");
   const s = read("lib/app/sample.js");
   assert.ok(/SEED_ID/.test(s) && /verified: false/.test(s), "sample helper clears the verified flag");
-  assert.ok(/isSample\(p\) && <span className="tag"/.test(read("components/property/PropertyCard.jsx")), "tag only on sample cards");
+  // Round 43: the owner asked to remove the "Sample listing" / "Illustrative image" tags from cards. Sample listings are still never shown as verified (checked above).
+  assert.ok(!/showcaseTag|"illustrative"/.test(read("components/property/PropertyCard.jsx")), "sample tags were removed on request");
 });
 
 test("round 36: hero trust strip is a direct child of the card, tools page uses the studio", () => {

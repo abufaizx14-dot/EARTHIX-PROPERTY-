@@ -152,8 +152,6 @@ function DetailPage({ id, settings, saved, toggle, onBook, toast }) {
       <div className="dp-lay"><div className="dp-a">
       <div className="slider" style={{ margin: "0 0 16px", width: "100%", aspectRatio: "4/3" }} onTouchStart={sw.onTouchStart} onTouchEnd={sw.onTouchEnd}>
         <div className="track" style={{ transform: "translateX(" + (isRtl() ? gi : -gi) * 100 + "%)" }}>{list.map((src, k) => <div className="slide" key={k} role="button" tabIndex={0} style={{ cursor: "zoom-in" }} aria-label={title + " " + (k + 1) + " – " + L3(lang, "open full screen", "फ़ुल स्क्रीन में खोलें", "فل اسکرین میں کھولیں")} onClick={(e) => openViewer({ images: list, index: k, alt: title, title, category: p.category, from: rectOf(e.currentTarget) })} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openViewer({ images: list, index: k, alt: title, title, category: p.category }); } }}><SafeImg src={src} category={p.category} alt={title + " " + (k + 1)} width={1200} height={900} /></div>)}</div>
-        {isSample(p) && <span className="tag" style={{ top: 10, insetInlineStart: 10 }}>{t("showcaseTag")}</span>}
-        {IMG_ILLUSTRATIVE && <span className="tag" style={{ bottom: 10, insetInlineStart: 10 }}>{t("illustrative")}</span>}
         {n > 1 && <button type="button" className="arrow l" aria-label={t("prev")} onClick={() => go(-1)}><Icon name="chevL" /></button>}
         {n > 1 && <button type="button" className="arrow r" aria-label={t("next")} onClick={() => go(1)}><Icon name="chevR" /></button>}
         {n > 1 && <div className="dots">{list.map((_, k) => <button key={k} type="button" className={k === gi ? "on" : ""} aria-label={"Photo " + (k + 1)} aria-pressed={k === gi} onClick={() => setGi(k)} />)}</div>}

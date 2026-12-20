@@ -280,7 +280,7 @@ function Newsletter({ toast }) {
         <input id="news-email" className="inp" type="email" dir="ltr" autoComplete="email" inputMode="email" placeholder={t("emailPh")} aria-label={tr("Email")} value={email} onChange={(e) => { setEmail(e.target.value); setOkMsg(""); }} />
         {err && <div role="alert" style={{ color: "var(--error)", fontSize: 12.8, textAlign: "start" }}>{err}</div>}
         {okMsg && <div role="status" style={{ color: "#0b6b3a", fontWeight: 700, fontSize: 14, margin: "10px 0" }}>{"\u2713 " + okMsg}</div>}
-        {cg.on ? <div style={{ textAlign: "start" }}>{cg.render(busy, email)}</div> : <button type="submit" disabled={busy} className="btn" style={{ background: "var(--teal)", color: "#fff", height: 44, padding: "0 28px", marginTop: 12 }}>{t("subscribe")}</button>}
+        {cg.on ? <div style={{ textAlign: "start" }}>{cg.render(busy, email)}</div> : <button type="submit" disabled={busy} className="btn" style={{ background: "var(--a11y-d)", color: "#fff", height: 44, padding: "0 28px", marginTop: 12 }}>{t("subscribe")}</button>}
         <p style={{ fontSize: 14, color: "var(--muted)" }}>{t("noSpam")}</p>
       </form>
     </Section>

@@ -99,6 +99,36 @@ function DshKpi({ icon, label, children, hint, trend, spark, onClick }) {
   );
 }
 
+// ---------- Everything the admin can do, grouped by job (layout idea: 21st.dev "Analytics Action Grid" / quick-action cards) ----------
+const HUB = [
+  ["Leads", "People who wrote to you", [["rq", "", "users", "Requests", "Buy and sell forms, stage and follow-up"], ["en", "", "mail", "Enquiries", "Questions about a property"], ["mt", "", "calendar", "Meetings", "Booked slots and visits"], ["ms", "", "phone", "Messages", "Contact-page messages and subscribers"]]],
+  ["Catalogue", "What you show to visitors", [["pr", "", "home", "Properties", "Add, edit, hide or mark as sold"], ["rl", "", "pin", "Rent listings", "Owner rent listings to approve"], ["rv", "", "heart", "Reviews", "Approve and reply"], ["lc", "", "pin", "Locations", "Blocks, villages and areas"]]],
+  ["Website look", "Photos, banners and where things appear", [["ct", "hero", "sparkle", "Hero card", "Photos and videos behind the Buy / Sell buttons"], ["ct", "slides", "layers", "Banner slides", "Slides under the header"], ["ct", "cats", "home", "Category photos", "One picture for each property type"], ["pl", "", "layers", "Placements", "Choose where a property row appears"], ["br", "", "sparkle", "Brand & logo", "Name, logo and colours"], ["fd", "", "users", "Founder", "Founder name, photo and note"]]],
+  ["Website words", "Every sentence on the site", [["ct", "txt", "mail", "Website text", "Edit any heading or line in 3 languages"], ["ct", "shayari", "heart", "Shayari", "The 3 couplets on the home page"], ["ct", "docs", "check", "Meeting lists", "Documents to bring to a meeting"]]],
+  ["System", "Safety and settings", [["pv", "", "shield", "Privacy requests", "Data access and erase requests"], ["st", "", "lock", "Settings", "Phone, address, hours, social links"], ["bk", "", "arrow", "Backup", "Download or restore your data"]]],
+];
+function DshHub({ openTab, counts }) {
+  return (
+    <section className="dsh-hub" aria-label="Manage the website">
+      <h3 className="dsh-hub-h">Manage everything</h3>
+      {HUB.map(([title, sub, items]) => (
+        <div className="dsh-hg" key={title}>
+          <div className="dsh-hg-h"><b>{title}</b><small>{sub}</small></div>
+          <div className="dsh-hg-g">
+            {items.map(([tab, sec, ic, name, desc]) => (
+              <button type="button" className="dsh-act" key={tab + sec} onClick={() => openTab(tab, sec)}>
+                <span className="dsh-act-ic"><Icon name={ic} size={20} /></span>
+                <span className="dsh-act-tx"><b>{name}{counts[tab] && !sec ? <em>{counts[tab]}</em> : null}</b><small>{desc}</small></span>
+                <i aria-hidden="true">›</i>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function AdminDashboard({ db, reqs, enqs, mts, propsAll, newReqs, newEnqs, dueFollow, dupGroups, todayYmd, recent, setTab }) {
   const [range, setRange] = useState(30);
   const today = dshDay0(Date.now());
@@ -126,6 +156,7 @@ function AdminDashboard({ db, reqs, enqs, mts, propsAll, newReqs, newEnqs, dueFo
     <div className="dsh">
       <div className="dsh-hi"><div><h2>{hello}, Admin</h2><p>Here is how the business looks today.</p></div></div>
       <div className="adm-att-row">{att.map(([l, n, t], k) => <button type="button" key={l} className={"adm-att" + (n ? " on" : "")} style={{ "--n": k }} onClick={() => setTab(t)}><b>{n}</b>{l}</button>)}</div>
+      <DshHub openTab={(t, sec) => { try { window.__pmContentSec = sec || null; } catch (e) { /* ignore */ } setTab(t); }} counts={{ rq: newReqs, en: newEnqs, pv: (db.privacyRequests || []).filter((x) => !x.status).length }} />
       <div className="dsh-kpis">
         <DshKpi icon="users" label="Requests" trend={trend(R)} hint="vs last week" spark={last(R, 14)} onClick={() => setTab("rq")}><DshCount to={total} /></DshKpi>
         <DshKpi icon="mail" label="Enquiries" trend={trend(E)} hint="vs last week" spark={last(E, 14)} onClick={() => setTab("en")}><DshCount to={enqs.length} /></DshKpi>

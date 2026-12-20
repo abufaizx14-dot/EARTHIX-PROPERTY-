@@ -2789,3 +2789,73 @@ html[lang=hi] .pf .pf-cols h4,html[lang=hi] .pf .pf-contact h4,html[lang=ur] .pf
 .hact-kicker{color:#0b4f4a!important}
 .pill{color:#7a4300}
 .pcard .pc-quick small,.pc-quick small{color:#5b4a2a!important}
+
+/* ===== Round 42: PageSpeed accessibility + paint fixes =====
+   --a11y-d is the theme colour made dark enough (>= 4.5:1 on white and with white text) whatever hue the admin picks. */
+:root{--a11y-d:color-mix(in srgb,var(--teal-dark) 58%,#000)}
+.topbar{background:var(--a11y-d);color:#fff}
+.tb-i{opacity:1}
+.tb-lang button{color:#fff;background:rgba(255,255,255,.14)}
+.tb-lang button[aria-pressed=true]{background:#fff;color:var(--a11y-d)}
+.dprice,.dprice small,.darea{color:var(--a11y-d)}
+.dprice small{opacity:.9}
+.pill,.sec-head .pill{color:var(--a11y-d)}
+.rv-sortl,.rv-sortl span{color:var(--a11y-d)}
+.rv-cnt{color:var(--body)}
+.hbn-cta{color:var(--a11y-d)!important}
+.hact-kicker{color:var(--a11y-d)!important}
+.pc-quick small,.pcard .pc-quick small{color:var(--a11y-d)!important}
+/* touch targets: the dots and rating bars get a real 24px+ hit area; the visible dot is drawn inside */
+.ds-dots{gap:0}
+.ds-dots button,.ds-dots button.on{position:relative;width:28px;height:24px;background:none}
+.ds-dots button::before{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;transform:translate(-50%,-50%);border-radius:99px;background:hsl(calc(var(--hue) + 5) calc(75.9% * var(--sat)) calc(70% * var(--lum)));transition:width .3s,background .3s}
+.ds-dots button.on::before{width:22px;background:linear-gradient(90deg,hsl(calc(var(--hue) + 5) calc(100% * var(--sat)) calc(60% * var(--lum))),hsl(var(--hue) calc(91.5% * var(--sat)) calc(45.9% * var(--lum))))}
+.rv-bar{min-height:28px}
+.rv-bars{gap:6px}
+/* animations that are painted on the main thread (box-shadow, background-position) become opacity-only or are switched off */
+@keyframes edgeGlow{0%,100%{opacity:0}50%{opacity:1}}
+.reqgrid .reqcard::after,.buycta::after{box-shadow:inset 0 0 24px hsl(calc(var(--hue) + 5) calc(100% * var(--sat)) calc(60% * var(--lum)) / .30)}
+.reqbtn,.wc-cta{animation-name:none}
+@media(prefers-reduced-motion:no-preference){.wc-cta{animation:wcRise .45s cubic-bezier(.2,.8,.2,1) .85s both}}
+
+/* Round 43: the first card keeps the same gap from the left edge as the gap between two cards (scroll-snap used to push it flush to the edge) */
+.scroller{padding-inline:16px;scroll-padding-inline:16px}
+@media(min-width:1024px){.scroller{padding-inline:32px!important;scroll-padding-inline:0}}
+.ds-row,.pl-rail{scroll-padding-inline:2px}
+.rv-row{scroll-padding-inline:2px}
+
+/* Round 44: admin menu cards (Website Editor / View Website / Log out) */
+.dr-acards{display:grid;gap:12px;padding:16px 16px 22px;margin-top:auto}
+.dr-ac{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;min-height:64px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.dr-ac:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.dr-ac-ic{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--teal-soft);color:var(--a11y-d)}
+.dr-ac-tx{display:grid;gap:3px;min-width:0;flex:1}
+.dr-ac-tx b{font:800 16px/1.2 var(--display,Inter),sans-serif}
+.dr-ac-tx small{font:500 13px/1.35 var(--display,Inter),sans-serif;color:var(--body)}
+.dr-ac .dr-go{font:400 26px/1 sans-serif;font-style:normal;color:var(--a11y-d)}
+.dr-ac-main{background:var(--grad);border-color:transparent;color:#fff}
+.dr-ac-main .dr-ac-ic{background:rgba(255,255,255,.22);color:#fff}
+.dr-ac-main .dr-ac-tx b,.dr-ac-main .dr-ac-tx small,.dr-ac-main .dr-go{color:#fff}
+.dr-ac-main{background:var(--a11y-d)}
+.dr-ac-out{background:#fdecea;border-color:#f5c6c0}
+.dr-ac-out .dr-ac-ic{background:#fbd5d0;color:#b3261e}
+.dr-ac-out .dr-ac-tx b{color:#b3261e}
+.dr-ac-out .dr-ac-tx small{color:#6b2b27}
+
+/* Round 45: admin "Manage everything" hub + brighter Website Editor card */
+.dr-ac-main{background:color-mix(in srgb,var(--teal-dark) 80%,#000)}
+.dsh-hub{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 16px;box-shadow:var(--shadow-card);display:grid;gap:16px}
+.dsh-hub-h{margin:0;font:800 18px/1.2 var(--display,Inter),sans-serif;color:var(--ink)}
+.dsh-hg-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}
+.dsh-hg-h b{font:800 13px/1 var(--display,Inter),sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--a11y-d)}
+.dsh-hg-h small{font:500 13px/1.3 var(--display,Inter),sans-serif;color:var(--body)}
+.dsh-hg-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.dsh-act{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--bg);cursor:pointer;min-height:64px}
+.dsh-act:hover,.dsh-act:active{background:var(--teal-soft);border-color:var(--teal-border)}
+.dsh-act:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.dsh-act-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--teal-soft);color:var(--a11y-d)}
+.dsh-act-tx{display:grid;gap:2px;min-width:0;flex:1}
+.dsh-act-tx b{display:flex;align-items:center;gap:6px;font:700 15px/1.2 var(--display,Inter),sans-serif;color:var(--ink)}
+.dsh-act-tx b em{font:800 11px/1 var(--display,Inter),sans-serif;font-style:normal;background:var(--a11y-d);color:#fff;border-radius:99px;padding:3px 7px}
+.dsh-act-tx small{font:500 12.5px/1.35 var(--display,Inter),sans-serif;color:var(--body)}
+.dsh-act i{font:400 22px/1 sans-serif;font-style:normal;color:var(--a11y-d)}

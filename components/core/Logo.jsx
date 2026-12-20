@@ -11,7 +11,7 @@ import { A } from "@/components/core/A";
 
 // ---------- PM LOGO, SPLASH, MEETING OPEN HELPER ----------
 function PMLogo({ size = 36, uid = "h" }) {
-  if (IMG.logo) return <img className="pmlogo pmlogo-img" src={IMG.logo} alt="EARTHIX PROPERTY" width={size} height={size} style={{ width: size, height: size, objectFit: "contain", borderRadius: 10 }} />;
+  if (IMG.logo) return <img className="pmlogo pmlogo-img" src={size <= 80 && IMG.logo === "/logo.webp" ? "/logo-96.webp" : IMG.logo} alt="EARTHIX PROPERTY" width={size} height={size} style={{ width: size, height: size, objectFit: "contain", borderRadius: 10 }} />;
   const gid = "pmg-" + uid;
   return (
     <svg className="pmlogo" width={size} height={size} viewBox="0 0 80 80" role="img" aria-label="Earthix Property logo" focusable="false">

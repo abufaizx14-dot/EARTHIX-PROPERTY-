@@ -19,7 +19,11 @@ async function insertC(sb, table, row, consent) {
 }
 
 // One endpoint for every public form. Enquiry, meeting and privacy-request forms need a valid Turnstile token.
-export async function POST(req, { params }) {
+export async function POST(req, ctx) {
+  try { return await handle(req, ctx); }
+  catch (e) { console.error("submit crashed:", e && e.message); return NextResponse.json({ error: "failed", code: "exc" }, { status: 500 }); }
+}
+async function handle(req, { params }) {
   const { kind } = await params;
   if (!["enquiry", "meeting", "request", "subscribe", "message", "rights"].includes(kind)) return bad("unknown", 404);
   if (await isRateLimited(req, "submit-" + kind)) return bad("rate_limit", 429);
@@ -33,7 +37,7 @@ export async function POST(req, { params }) {
   const sessionSb = await getServerSupabase(); // anon key + cookies: only used to find out who is signed in
   const { data: auth } = await sessionSb.auth.getUser();
   let sb;
-  try { sb = getAdminSupabase(); } catch (e) { console.error(e.message); return bad("failed", 500); } // writes: service role, RLS bypassed on purpose
+  try { sb = getAdminSupabase(); } catch (e) { console.error(e.message); return bad("server_config", 500); } // writes: service role, RLS bypassed on purpose
   const user = auth && auth.user;
   const acct = user && user.email ? user.email : "";
   let error = null;
@@ -102,7 +106,7 @@ export async function POST(req, { params }) {
     if (/slot_full/.test(error.message || "")) return bad("slot_full", 409);
     if (error.code === "23505") return bad("duplicate_id", 409);
     console.error("submit", kind, error.code, error.message);
-    return bad("failed", 500);
+    return NextResponse.json({ error: "failed", code: String(error.code || "db").slice(0, 12) }, { status: 500 }); // the short code lets the owner see what the database said
   }
   return NextResponse.json({ ok: true });
 }

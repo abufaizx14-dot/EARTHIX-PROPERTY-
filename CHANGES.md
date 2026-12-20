@@ -1,3 +1,26 @@
+# Round 45
+- Admin Overview: new "Manage everything" hub - every admin job in 5 groups (Leads, Catalogue, Website look, Website words, System). Each card opens the right tab; Website cards open the exact Content section (Hero card, Banner slides, Category photos, Website text, Shayari, Meeting lists).
+- Website Editor menu card is brighter (follows the theme colour set in Admin > Brand).
+
+# Round 44
+- Admin menu: bottom of the menu is now three cards - Website Editor (opens Admin > Website > Content), View Website, Log out (red). On website pages an signed-in admin sees Admin panel + Log out cards.
+- Admin login now opens the admin panel with a full page load, so the new sign-in is seen at once and the public website is not shown instead.
+
+# Round 43
+- Removed the "Sample listing" and "Illustrative image" tags from property cards and the property page photo.
+- Showcase row: first card now starts 16px from the left edge (same as the gap between two cards). Scroll-snap used to push it to the edge.
+
+# Round 42 (v42) - PageSpeed round 2
+- Uploaded pictures/videos no longer sit inside the page HTML (it was ~2 MB). They are served as cached files from /api/media/<hash>.<ext> (lib/mediaStrip.js, app/api/media/[name]/route.js). Admin pages still receive the original data and load full settings from the database.
+- First hero picture is preloaded (LCP).
+- Logo: small 96px copy (/logo-96.webp) for header-size use instead of the 256px file.
+- Contrast: top bar, language buttons, card price/area, section pills, review sort labels, newsletter button, Book a Meeting button, CTA buttons now use --a11y-d (theme colour darkened, 7:1 or better on any hue).
+- Touch targets: carousel dots and review rating bars now have a 24px+ hit area.
+- Box-shadow glow animations (edge glow, CTA glow) replaced/removed so they do not repaint on the main thread.
+- Google data: property page now has a BreadcrumbList (Home > Properties > listing), the listing always carries an image and the offer URL; share/search image is only a real https address (an uploaded data: picture is never used).
+- Forms: when sending fails the site now shows a short reason code, e.g. "Could not send. Please try again. (code 42501)", and a clear message if the server secret is missing. Server logs the real error.
+- Not changed: Google Fonts (still from Google), Cloudflare Web Analytics beacon (turn it off in Cloudflare dashboard if you do not need it), 54 KiB CSS file, Next.js own JS.
+
 # Round 41 (v41)
 - Logo icon: on the home page it opens the big logo; on every other page it goes to Home.
 - Newsletter: button disabled while sending, clear green success line, errors shown as alert, email trimmed.

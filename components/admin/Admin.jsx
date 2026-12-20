@@ -156,6 +156,12 @@ function AdmPublish({ groups, tab, go }) {
   useEffect(() => () => { window.__pmAdm = null; try { window.dispatchEvent(new Event("pm-adm-sync")); } catch (e) { /* ignore */ } }, []);
   return null;
 }
+// After the admin signs in, open the admin panel with a full page load: the server then sees the new sign-in cookie at once
+// (a soft navigation could reuse an older cached answer and show the public website instead).
+function goAdmin() {
+  try { const l = window.location.pathname.split("/")[1]; window.location.replace("/" + (LANGS.indexOf(l) >= 0 ? l : "en") + "/admin"); }
+  catch (e) { navigate("#/admin"); }
+}
 function AdminPage({ db, setDb, toast }) {
   const [tab, setTab0] = useState("ov");
   const setTab = (k) => { setTab0(k); try { window.scrollTo({ top: 0 }); } catch (e) { /* ignore */ } };
@@ -189,7 +195,7 @@ function AdminPage({ db, setDb, toast }) {
       if (lockLeft || abusy) return;
       if (!em.trim() || !pw) { setErr("Enter your admin email and password."); return; }
       setAbusy(true); setErr(""); setInfo("");
-      sbAdminLogin(em.trim(), pw).then((u) => { setAbusy(false); commit((d) => { d.session = { role: "admin", email: (u && u.email) || em.trim(), at: Date.now() }; }); navigate("#/admin"); }).catch((er) => {
+      sbAdminLogin(em.trim(), pw).then((u) => { setAbusy(false); commit((d) => { d.session = { role: "admin", email: (u && u.email) || em.trim(), at: Date.now() }; }); goAdmin(); }).catch((er) => {
         setAbusy(false); setPw("");
         if (er && (er.code === "locked" || er.code === "rate_limit")) { const n = Date.now(); setNowT(n); setLockUntil(n + Math.max(1, er.retryAfter || 60) * 1000); }
         else if (er && er.code === "invalid") setErr("Wrong email or password. " + (er.triesLeft === 1 ? "1 try left." : er.triesLeft + " tries left."));
@@ -599,7 +605,7 @@ function AdminContent({ settings, onSave }) {
   const [hc, setHc] = useState(() => { const r = settings.heroCard || {}; return { items: (Array.isArray(r.items) ? r.items : []).map((x) => ({ type: x.type === "video" ? "video" : "image", src: x.src || "", on: x.on !== false })), dim: r.dim || "light", secs: r.secs || 6, h: r.h || 50, mbtn: r.mbtn || 100, tsize: r.tsize || "m" }; });
   const [slides, setSlides] = useState(() => heroList(settings.heroSlides).map(heroFix));
   const [cats, setCats] = useState(() => ({ ...(settings.catImages || {}) }));
-  const [sec, setSec] = useState("hero");
+  const [sec, setSec] = useState(() => { let v = "hero"; try { if (window.__pmContentSec) { v = window.__pmContentSec; window.__pmContentSec = null; } } catch (e) { /* ignore */ } return v; });
   const flat = (l) => ((settings.shayari && settings.shayari[l]) || SHAYARI[l]).map((pr) => pr.join("\n")).join("\n");
   const [shay, setShay] = useState(() => ({ en: flat("en"), hi: flat("hi"), ur: flat("ur") }));
   const [docs, setDocs] = useState(() => { const o = {}; Object.keys(DOCS).forEach((k) => { o[k] = ((settings.docLists && settings.docLists[k]) || DOCS[k]).join("\n"); }); return o; });
