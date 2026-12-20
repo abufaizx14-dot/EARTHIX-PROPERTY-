@@ -1,4 +1,5 @@
 "use client";
+import { Slot } from "@/components/home/Placements";
 import React from "react";
 import dynamic from "next/dynamic";
 import { useApp } from "@/components/AppShell";
@@ -60,5 +61,5 @@ export function RouteClient({ name, parts = [], params = {}, slug = "", initial 
     case "dashboard": page = <DashboardPage db={db} saved={saved} toggle={toggle} onLogout={logout} />; break;
     default: page = <NotFound />;
   }
-  return <><BackBar />{page}</>;
+  return <><BackBar />{name !== "admin" && <Slot settings={settings} page={name} slot="top" />}{page}{name !== "admin" && <Slot settings={settings} page={name} slot="bottom" />}</>;
 }

@@ -213,3 +213,18 @@ test("round 37: english branded home title, nosnippet footer, correct domain fal
   assert.ok(fs.readFileSync(path.join(root, "components/layout/Footer.jsx"), "utf8").includes("data-nosnippet"));
   assert.ok(!fs.readFileSync(path.join(root, "lib/app/constants.js"), "utf8").includes("eartixproperty"));
 });
+
+test("round 39: placements choose pages, slots, layout and size", async () => {
+  const m = await import("../lib/app/placements.js");
+  const all = [{ id: "a" }, { id: "b", featured: true }, { id: "c", visible: false }, { id: "d" }];
+  const pl = m.cleanPlacement({ id: "x", pages: ["buy", "nope"], slot: "top", layout: "grid", size: "l", ids: ["d", "c", "zz", "a"] });
+  assert.deepEqual(pl.pages, ["buy"]);
+  assert.deepEqual(m.placementItems(pl, all).map((p) => p.id), ["d", "a"]);   // order kept, hidden and missing skipped
+  assert.deepEqual(m.placementItems({ ...pl, source: "featured", count: 3 }, all).map((p) => p.id), ["b"]);
+  assert.deepEqual(m.placementItems({ ...pl, source: "latest", count: 2 }, all).map((p) => p.id), ["d", "b"]);
+  const s = { placements: [pl, { ...pl, id: "y", on: false }, { id: "z", slot: "home:after-reviews", pages: [], ids: ["a"] }] };
+  assert.equal(m.placementsFor(s, "buy", "top").length, 1);
+  assert.equal(m.placementsFor(s, "sell", "top").length, 0);
+  assert.equal(m.placementsFor(s, "home", "home:after-reviews").length, 1);   // home slots always belong to home
+  assert.equal(m.cleanPlacement({ layout: "x", size: "q" }).layout, "slider");
+});

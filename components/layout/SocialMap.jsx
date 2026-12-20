@@ -1,11 +1,12 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import { pick, useLang } from "@/components/core/lang";
 import { tr } from "@/lib/i18n";
 import { LANG_IDX, MAP_URL, OFFICE, WEB, waLink } from "@/lib/app/constants";
 import { Icon, WhatsAppIcon } from "@/components/core/media";
 import { waText } from "@/components/layout/Misc";
 import { A } from "@/components/core/A";
+import { L3 } from "@/lib/app/content";
 
 const SOC_GLYPH = {
   whatsapp: null,
@@ -63,6 +64,7 @@ function mapQuery(settings) {
 
 function FooterMap({ settings }) {
   const { lang } = useLang();
+  const [show, setShow] = useState(false);   // Google Maps is ~400 KiB: load it only on tap
   const q = mapQuery(settings);
   const hl = lang === "hi" ? "hi" : lang === "ur" ? "ur" : "en";
   const src = "https://maps.google.com/maps?q=" + encodeURIComponent(q) + "&hl=" + hl + "&z=16&output=embed";
@@ -75,7 +77,9 @@ function FooterMap({ settings }) {
           <div><h3>{tr("Visit our office")}</h3><p>{pick(settings.address, lang)}</p></div>
         </div>
         <div className="fmap-box">
-          <iframe title={tr("Our office on Google Maps")} src={src} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+          {show
+            ? <iframe title={tr("Our office on Google Maps")} src={src} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+            : <button type="button" className="fmap-ph" onClick={() => setShow(true)}><Icon name="pin" size={28} /><b>{L3(lang, "Tap to load the map", "नक्शा देखने के लिए टैप करें", "نقشہ دیکھنے کے لیے ٹیپ کریں")}</b><small>{L3(lang, "Loads Google Maps only when you ask", "Google Maps तभी लोड होगा जब आप कहें", "Google Maps صرف آپ کے کہنے پر لوڈ ہوگا")}</small></button>}
         </div>
         <div className="fmap-act">
           <A className="fmap-b fmap-b1" href={settings.map || MAP_URL} target="_blank" rel="noopener noreferrer">{tr("Get Directions")} ↗</A>

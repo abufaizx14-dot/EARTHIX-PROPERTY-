@@ -114,8 +114,9 @@ function Ecosystem() {
   );
 }
 
-function Showcase({ saved, toggle }) {
+function Showcase({ saved, toggle, settings }) {
   const { t } = useLang();
+  if (settings && settings.autoSpots && settings.autoSpots.showcase === false) return null;   // admin turned the automatic row off
   return (
     <section className="sec alt" id="sec-showcase">
       <div className="wrap"><SectionHead pill={t("pillShow")} id="showcase" sub={t("subShow")} /></div>

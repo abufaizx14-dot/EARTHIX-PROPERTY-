@@ -193,9 +193,9 @@ function Reviews() {
   useEffect(() => {
     const el = row.current;
     if (el) el.scrollTo({ left: 0 });
-    measure();
+    const raf = requestAnimationFrame(measure);   // read layout after paint, not during the first render (avoids a forced reflow)
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", measure); };
   }, [star, sort, n]);
   const helpful = (id) => {
     if (voted.includes(id)) return;
@@ -254,14 +254,22 @@ function Reviews() {
 
 function Newsletter({ toast }) {
   const { t, lang } = useLang();
-  const [email, setEmail] = useState(""), [err, setErr] = useState("");
+  const [email, setEmail] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [okMsg, setOkMsg] = useState("");
   const cg = useConsentGate("news");
   const submit = (e) => {
     e.preventDefault();
-    if (!EMAIL_RE.test(email)) { setErr("Enter a valid email."); return; }
-    const done = () => { setEmail(""); setErr(""); };
+    if (busy) return;
+    setOkMsg("");
+    if (!EMAIL_RE.test(email.trim())) { setErr("Enter a valid email."); return; }
+    setErr("");
     cg.ask(() => {
-      submitRemote("subscribe", { p_email: email, consent: consentProof(lang) }).then((res) => { if (!res.ok) { setErr(res.error); return; } toast(res.queued ? QUEUED_MSG : "Subscribed"); done(); });
+      setBusy(true);
+      submitRemote("subscribe", { p_email: email.trim(), consent: consentProof(lang) }).then((res) => {
+        setBusy(false);
+        if (!res.ok) { setErr(res.error); return; }
+        const m = res.queued ? QUEUED_MSG : L3(lang, "Thank you! You are subscribed.", "धन्यवाद! आप सब्सक्राइब हो गए।", "شکریہ! آپ سبسکرائب ہو گئے۔");
+        setOkMsg(m); toast(m); setEmail(""); setErr("");
+      }).catch(() => { setBusy(false); setErr("Could not send. Please try again."); });
     });
   };
   return (
@@ -269,9 +277,10 @@ function Newsletter({ toast }) {
       <form onSubmit={submit} noValidate onChange={cg.watch} style={{ maxWidth: 420, margin: "0 auto", textAlign: "center" }}>
         <span className="tile" style={{ width: 56, height: 56, borderRadius: 16, margin: "0 auto 16px" }}><Icon name="mail" size={26} /></span>
         <Heading id="news" /><p className="sub">{t("newsLine")}</p>
-        <input id="news-email" className="inp" type="email" dir="ltr" placeholder={t("emailPh")} aria-label={tr("Email")} value={email} onChange={(e) => setEmail(e.target.value)} />
-        {err && <div style={{ color: "var(--error)", fontSize: 12.8, textAlign: "start" }}>{err}</div>}
-        {cg.on ? <div style={{ textAlign: "start" }}>{cg.render(false, email)}</div> : <button type="submit" className="btn" style={{ background: "var(--teal)", color: "#fff", height: 44, padding: "0 28px", marginTop: 12 }}>{t("subscribe")}</button>}
+        <input id="news-email" className="inp" type="email" dir="ltr" autoComplete="email" inputMode="email" placeholder={t("emailPh")} aria-label={tr("Email")} value={email} onChange={(e) => { setEmail(e.target.value); setOkMsg(""); }} />
+        {err && <div role="alert" style={{ color: "var(--error)", fontSize: 12.8, textAlign: "start" }}>{err}</div>}
+        {okMsg && <div role="status" style={{ color: "#0b6b3a", fontWeight: 700, fontSize: 14, margin: "10px 0" }}>{"\u2713 " + okMsg}</div>}
+        {cg.on ? <div style={{ textAlign: "start" }}>{cg.render(busy, email)}</div> : <button type="submit" disabled={busy} className="btn" style={{ background: "var(--teal)", color: "#fff", height: 44, padding: "0 28px", marginTop: 12 }}>{t("subscribe")}</button>}
         <p style={{ fontSize: 14, color: "var(--muted)" }}>{t("noSpam")}</p>
       </form>
     </Section>

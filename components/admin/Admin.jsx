@@ -16,6 +16,7 @@ import { SEED_PROPERTIES, SEED_REVIEWS, SHAYARI, getFounder } from "@/lib/app/se
 import { PickBtn, detailKind, detailLines } from "@/components/forms/FormKit";
 import { MediaAdmin, hasExactMap, propVideos, realImages, safeUrl } from "@/components/property/PropertyMedia";
 import { AdminLocations } from "@/components/admin/AdminLocations";
+import { AdminPlacements } from "@/components/admin/AdminPlacements";
 import { PROP_DESC } from "@/lib/app/content";
 import { RvAvatar, rvRating } from "@/components/home/Reviews";
 import { navigate } from "@/lib/app/nav";
@@ -26,6 +27,7 @@ import { PrivacyAdmin } from "@/components/admin/PrivacyAdmin";
 import { allProps, allReviews } from "@/lib/app/live";
 import { ImgDrop } from "@/components/admin/ImgDrop";
 import { AdmSub } from "@/components/admin/AdminUi";
+import { AdminTexts } from "@/components/admin/AdminTexts";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { ThemePicker } from "@/components/admin/ThemePicker";
 import { themeClean } from "@/lib/app/theme";
@@ -106,7 +108,7 @@ function AdminCountUp({ to }) {
   return <>{v}</>;
 }
 
-const ADM_TAB_ICON = { ov: "layers", rq: "users", en: "mail", mt: "calendar", pr: "home", rv: "heart", br: "sparkle", fd: "shield", ct: "globe", lc: "pin", ms: "phone", pv: "shield", st: "lock", bk: "arrow" };
+const ADM_TAB_ICON = { ov: "layers", rq: "users", en: "mail", mt: "calendar", pr: "home", rv: "heart", br: "sparkle", fd: "shield", ct: "globe", pl: "layers", lc: "pin", ms: "phone", pv: "shield", st: "lock", bk: "arrow" };
 
 const stageCls = (n) => "st" + Math.min(5, Math.max(0, Number(n) || 0));
 
@@ -242,8 +244,8 @@ function AdminPage({ db, setDb, toast }) {
     mts.map((r) => ({ k: "Meeting", ic: "calendar", tab: "mt", id: r.id, name: r.name, mobile: r.mobile, at: r.at || 0 }))
   ).sort((a, b) => b.at - a.at).slice(0, 6);
   const badge = { rq: newReqs, en: newEnqs, pv: (db.privacyRequests || []).filter((x) => !x.status).length };
-  const tabs = [["ov", "Overview"], ["rq", "Requests"], ["en", "Enquiries"], ["mt", "Meetings"], ["pr", "Properties"], ["rl", "Rent listings"], ["rv", "Reviews"], ["br", "Brand & Logo"], ["fd", "Founder"], ["ct", "Content"], ["lc", "Locations"], ["ms", "Messages"], ["pv", "Privacy requests"], ["st", "Settings"], ["bk", "Backup"]];
-  const GROUPS = [["Overview", ["ov"]], ["Leads", ["rq", "en", "mt"]], ["Catalogue", ["pr", "rl", "rv", "lc"]], ["Website", ["br", "fd", "ct", "ms"]], ["System", ["pv", "st", "bk"]]];
+  const tabs = [["ov", "Overview"], ["rq", "Requests"], ["en", "Enquiries"], ["mt", "Meetings"], ["pr", "Properties"], ["rl", "Rent listings"], ["rv", "Reviews"], ["br", "Brand & Logo"], ["fd", "Founder"], ["ct", "Content"], ["pl", "Placements"], ["lc", "Locations"], ["ms", "Messages"], ["pv", "Privacy requests"], ["st", "Settings"], ["bk", "Backup"]];
+  const GROUPS = [["Overview", ["ov"]], ["Leads", ["rq", "en", "mt"]], ["Catalogue", ["pr", "rl", "rv", "lc"]], ["Website", ["br", "fd", "ct", "pl", "ms"]], ["System", ["pv", "st", "bk"]]];
   const tabLabel = {}; tabs.forEach(([k, l]) => { tabLabel[k] = l; });
   const loc = (r) => [r.village, r.panchayat, r.block, r.district].filter(Boolean).join(", ") || r.block;
   const hello = (r, what) => "Hello " + r.name + ", this is " + BRAND[0] + " about your " + what + ".";
@@ -331,6 +333,7 @@ function AdminPage({ db, setDb, toast }) {
         {!(db.messages || []).length && !(db.subscribers || []).length && <AdmEmpty icon="phone" text="Nothing yet." />}
       </div>}
       {tab === "pr" && <AdminProps db={db} commit={commit} toast={toast} />}
+      {tab === "pl" && <AdminPlacements db={db} commit={commit} toast={toast} />}
       {tab === "rl" && <AdminRentListings db={db} setDb={setDb} toast={toast} />}
       {tab === "rv" && <AdminReviews db={db} commit={commit} toast={toast} />}
       {tab === "lc" && <AdminLocations db={db} commit={commit} toast={toast} />}
@@ -619,7 +622,7 @@ function AdminContent({ settings, onSave }) {
   };
   return (
     <form className="card" onSubmit={save} noValidate>
-      <AdmSub val={sec} set={setSec} items={[["hero", "Hero card", hc.items.length], ["slides", "Banner slides", slides.length], ["cats", "Category photos"], ["shayari", "Shayari"], ["docs", "Meeting lists"]]} />
+      <AdmSub val={sec} set={setSec} items={[["hero", "Hero card", hc.items.length], ["slides", "Banner slides", slides.length], ["cats", "Category photos"], ["shayari", "Shayari"], ["docs", "Meeting lists"], ["txt", "Website text"]]} />
       {sec === "hero" && <div className="admsec"><h3 className="ct">Hero card background ({hc.items.length})</h3>
       <p className="hint">The first card under the header holds the Buy, Sell and Rent buttons. Add photos or short videos here and they play behind the buttons.</p>
       <HeroCardEditor hc={hc} setHc={setHc} /></div>}
@@ -635,7 +638,8 @@ function AdminContent({ settings, onSave }) {
       {sec === "docs" && <div className="admsec"><h3 className="ct">Meeting document lists (one per line)</h3>
 <p className="hint">Shown to the visitor when they book a meeting: what to bring.</p>
       {Object.keys(docs).map((k) => <Field key={k} id={"ac-d-" + k} label={PURPOSES.find((x) => x[0] === k)[1]}><textarea id={"ac-d-" + k} className="inp" style={{ height: 110, padding: 12 }} value={docs[k]} onChange={(e) => setDocs((o) => ({ ...o, [k]: e.target.value }))} /></Field>)}</div>}
-      <div className="adm-savebar"><button type="submit" className="btn btn-primary" style={{ width: "100%" }}>Save changes</button></div>
+      {sec === "txt" && <AdminTexts settings={settings} onSave={onSave} />}
+      {sec !== "txt" && <div className="adm-savebar"><button type="submit" className="btn btn-primary" style={{ width: "100%" }}>Save changes</button></div>}
     </form>
   );
 }

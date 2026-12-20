@@ -5,6 +5,7 @@ import { prefersReducedMotion } from "@/components/core/hooks";
 import { pick, useLang } from "@/components/core/lang";
 import { BLOCKS, BLOCKS_FILTER, CATEGORIES, LANG_IDX, catName, fmtINR } from "@/lib/app/constants";
 import { allProps } from "@/lib/app/live";
+import { getDb } from "@/lib/app/store";
 import { propImages } from "@/components/property/PropertyMedia";
 import { Icon, SafeImg } from "@/components/core/media";
 import { priceSuffix } from "@/lib/app/seed";
@@ -42,7 +43,8 @@ function DealStrip({ more }) {
   const sale = allProps().filter((p) => p.listingType !== "rent");
   const flagged = sale.filter((p) => p.featured);
   const rest = sale.filter((p) => !p.featured);
-  const list = flagged.concat(rest).slice(0, Math.min(12, Math.max(6, flagged.length)));
+  const autoFill = !(getDb().settings.autoSpots && getDb().settings.autoSpots.topPicks === false);   // admin can switch off the automatic fill
+  const list = autoFill ? flagged.concat(rest).slice(0, Math.min(12, Math.max(6, flagged.length))) : flagged.slice(0, 12);
   const pages = Math.max(1, Math.ceil(list.length / per));
   useEffect(() => {
     const calc = () => setPer(window.innerWidth >= 1000 ? 5 : window.innerWidth >= 640 ? 3 : 2);
@@ -80,12 +82,12 @@ function DealStrip({ more }) {
       </div>
       <div className="ds-wrap" onMouseEnter={hold} onMouseLeave={free} onTouchStart={hold} onTouchEnd={free} onFocus={hold} onBlur={free}>
         {pages > 1 && <button type="button" className="ds-arrow prev" aria-label={L("Previous", "पिछला", "پچھلا")} onClick={() => goTo((page - 1 + pages) % pages)}>‹</button>}
-        <div className="ds-row" ref={rowRef} onScroll={onScroll} role="list">
+        <div className="ds-row" ref={rowRef} onScroll={onScroll}>
           {list.map((p, k) => {
             const title2 = pick(p.title, lang);
             const img = propImages(p)[0] || "";
             return (
-              <A key={p.id} role="listitem" className="dcard" style={{ "--k": k }} href={"#/property/" + p.id} aria-label={title2}>
+              <A key={p.id} className="dcard" style={{ "--k": k }} href={"#/property/" + p.id} aria-label={title2}>
                 <div className="dim">
                   <SafeImg src={img} category={p.category} alt={title2} width={480} height={360} />
                   <span className="dcat">{catName(p.category, lang)}</span>
@@ -118,7 +120,8 @@ function HeroExtras() {
   const go = (e) => { e.preventDefault(); navigate("#/buy" + (cat ? "/" + cat : "") + (blk ? "?block=" + encodeURIComponent(blk) : "")); };
   const stats = [
     realCount ? [realCount, L("Listings", "लिस्टिंग", "لسٹنگ"), "#/buy", "home"] : [props.length, L("Sample listings", "नमूना लिस्टिंग", "نمونہ لسٹنگ"), "#/buy", "home"],
-    [props.filter((p) => p.verified).length, L("Admin-verified", "एडमिन-सत्यापित", "ایڈمن سے تصدیق شدہ"), "#/buy?verified=1", "shield"],
+    // Real count when listings are verified; otherwise a check mark (no invented number).
+    [props.filter((p) => p.verified).length || 1, L("Admin-verified", "एडमिन-सत्यापित", "ایڈمن سے تصدیق شدہ"), props.some((p) => p.verified) ? "#/buy?verified=1" : "#/buy", "shield", !props.some((p) => p.verified)],
     [CATEGORIES.length, L("Property types", "प्रॉपर्टी के प्रकार", "پراپرٹی کی اقسام"), "#/categories", "layers"],
     [BLOCKS.length, L("Blocks covered", "ब्लॉक कवर", "بلاک"), "#/buy", "pin"],
   ].filter((x) => x[0] > 0); // a counter that would read "0" is left out, never inflated or faked
@@ -133,7 +136,7 @@ function HeroExtras() {
           <button type="submit" className="btn btn-primary">{L("Search", "खोजें", "تلاش")} ›</button>
         </div>
       </form>
-      <div className="hstats">{stats.map(([n, l, href, ic], k) => <A key={l} href={href} className="hstat" style={{ "--k": k }}><span className="hs-ic"><Icon name={ic} size={20} /></span><span className="hs-tx"><b><CountUp to={n} />{n > 0 ? "+" : ""}</b><span>{l}</span></span></A>)}</div>
+      <div className="hstats">{stats.map(([n, l, href, ic, mark], k) => <A key={l} href={href} className="hstat" style={{ "--k": k }}><span className="hs-ic"><Icon name={ic} size={20} /></span><span className="hs-tx"><b>{mark ? <svg className="hs-chk" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg> : <><CountUp to={n} />{n > 0 ? "+" : ""}</>}</b><span>{l}</span></span></A>)}</div>
     </div>
   );
 }

@@ -11,6 +11,8 @@
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 /og-earthix.jpg
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/scenes/*
+  Cache-Control: public, max-age=31536000, immutable
 /sw.js
   Cache-Control: no-cache
   Service-Worker-Allowed: /

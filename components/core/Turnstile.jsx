@@ -20,12 +20,15 @@ function loadScript() {
 export function Turnstile({ token, onToken }) {
   const box = useRef(null), widget = useRef(null), had = useRef(false);
   useEffect(() => {
-    let dead = false;
-    loadScript().then((ts) => {
+    let dead = false, io = null;
+    const start = () => loadScript().then((ts) => {
       if (dead || !box.current || widget.current !== null) return;
       widget.current = ts.render(box.current, { sitekey: SITE_KEY, callback: (t) => onToken(t), "expired-callback": () => onToken(""), "error-callback": () => onToken("") });
     }).catch(() => { /* shown as an error by the form: the token stays empty */ });
-    return () => { dead = true; try { if (widget.current !== null && window.turnstile) window.turnstile.remove(widget.current); } catch (e) { /* ignore */ } widget.current = null; };
+    // The ~600 KiB Cloudflare script is fetched only when the check is about to be seen (or touched), not on page load.
+    if (typeof IntersectionObserver === "undefined") start();
+    else { io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); io = null; start(); } }, { rootMargin: "300px" }); io.observe(box.current); }
+    return () => { dead = true; if (io) io.disconnect(); try { if (widget.current !== null && window.turnstile) window.turnstile.remove(widget.current); } catch (e) { /* ignore */ } widget.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (token) { had.current = true; return; }

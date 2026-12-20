@@ -26,6 +26,7 @@ import { CategoriesSection, Hero, SectionHead } from "@/components/home/HomeSect
 import { CARDS, CardsSection, Ecosystem, Showcase, toolLinks } from "@/components/home/Ecosystem";
 import { FounderCard } from "@/components/pages/MorePages";
 import { svc } from "@/components/home/Info";
+import { Slot } from "@/components/home/Placements";
 import { DealStrip } from "@/components/home/DealStrip";
 import { Newsletter, Reviews } from "@/components/home/Reviews";
 import { CtaBand } from "@/components/layout/Footer";
@@ -273,18 +274,23 @@ function Home({ settings, saved, toggle, onBook, toast }) {
   }, []);
   return (
     <div>
+      <Slot settings={settings} page="home" slot="top" />
       <Hero settings={settings} onBook={onBook} />
       <CategoriesSection />
+      <Slot settings={settings} page="home" slot="home:after-categories" />
       {more && <>
       <Ecosystem />
-      <Showcase saved={saved} toggle={toggle} />
+      <Showcase saved={saved} toggle={toggle} settings={settings} />
+      <Slot settings={settings} page="home" slot="home:after-showcase" />
       <Section id="sec-areas"><SectionHead pill={t("pillAreas")} id="areas" sub={svc("note")} /><div className="chiprow">{BLOCKS_FILTER.map((b) => <A key={b} className="areachip" href={"#/buy?block=" + encodeURIComponent(b)}>{b}</A>)}</div></Section>
       <VideoSection url={settings.demoYoutubeUrl} />
       <Section id="sec-founder"><FounderCard settings={settings} /></Section>
       <Reviews />
+      <Slot settings={settings} page="home" slot="home:after-reviews" />
       <CardsSection pillKey="pillWhy" id="why" subKey="subWhy" items={CARDS.why} />
       <WelcomeCard onBook={onBook} />
       <Newsletter toast={toast} />
+      <Slot settings={settings} page="home" slot="bottom" />
       <CtaBand onBook={onBook} />
       </>}
     </div>

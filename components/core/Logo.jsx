@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 import { Icon } from "@/components/core/media";
 import { L3 } from "@/lib/app/content";
 import { BRAND, BRAND_TAG, IMG, LANG_IDX } from "@/lib/app/constants";
@@ -28,6 +29,8 @@ function Logo({ uid = "h" }) {
   const { lang } = useLang();
   const i = LANG_IDX[lang] ?? 0;
   const [show, setShow] = useState(false);
+  const path = usePathname() || "/";
+  const onHome = path.replace(/\/+$/, "").split("/").filter(Boolean).length <= 1; // "/", "/en", "/hi" ...
   const parts = BRAND[0].split(" ");
   useEffect(() => {
     if (!show) return undefined;
@@ -39,9 +42,15 @@ function Logo({ uid = "h" }) {
   const open = (e) => { e.preventDefault(); e.stopPropagation(); setShow(true); };
   return (
     <span className="brand pmbrand">
-      <button type="button" className="lgtap" onClick={open} aria-label={L3(lang, "View logo", "लोगो देखें", "لوگو دیکھیں")}>
-        <PMLogo uid={uid} size={36} />
-      </button>
+      {onHome ? (
+        <button type="button" className="lgtap" onClick={open} aria-label={L3(lang, "View logo", "लोगो देखें", "لوگو دیکھیں")}>
+          <PMLogo uid={uid} size={36} />
+        </button>
+      ) : (
+        <A className="lgtap" href="#/" aria-label={L3(lang, "Go to home page", "होम पेज पर जाएँ", "ہوم پیج پر جائیں")}>
+          <PMLogo uid={uid} size={36} />
+        </A>
+      )}
       <A className="pmcol" href="#/" aria-label={BRAND[i] + " – " + BRAND_TAG[i]}>
         {i === 0 ? <span className="pmwm"><b>{parts[0].toUpperCase()}</b>{parts.length > 1 && <em>{parts.slice(1).join(" ").toUpperCase()}</em>}</span> : <span className="pmwm pmwm-alt">{BRAND[i]}</span>}
         {BRAND_TAG[i] ? <small className="pmtag">{BRAND_TAG[i]}</small> : null}

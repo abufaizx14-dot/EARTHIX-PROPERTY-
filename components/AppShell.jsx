@@ -1,4 +1,5 @@
 "use client";
+import { applyTexts } from "@/lib/app/texts";
 import { DONE_ERR, DoneCard } from "@/components/admin/AdminUi";
 import React, { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -48,6 +49,7 @@ function Inner({ lang, initial, children }) {
   // The server read these rows from Supabase; the in-memory store is filled before the first paint (also on the server).
   const db0 = useMemo(() => hydrateStore(initial), [initial]);
   applyBrand(db0.settings);
+  applyTexts(db0.settings);
   LANG_NOW.v = lang;
   HOME_ACTIVE.v = pathname === "/" + lang;
   const [db, setDb] = useState(() => db0);
@@ -55,7 +57,8 @@ function Inner({ lang, initial, children }) {
   const [msg, setMsg] = useState("");
   useCardFx();
   const settings = db.settings;
-  const brandKey = BRAND.join("|") + "|" + BRAND_TAG.join("|") + "|" + (IMG.logo ? IMG.logo.length : 0);
+  const textSig = applyTexts(settings);   // admin-edited website text (Admin > Content > Website text)
+  const brandKey = textSig + BRAND.join("|") + "|" + BRAND_TAG.join("|") + "|" + (IMG.logo ? IMG.logo.length : 0);
   const t = useMemo(() => makeT(lang), [lang, brandKey]);
   const setLang = useCallback((l) => {
     if (!LANGS.includes(l)) return;

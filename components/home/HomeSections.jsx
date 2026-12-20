@@ -140,7 +140,7 @@ function HeroBanner({ slides, onBook }) {
       <span className="hbn-count" aria-live="off">{cur + 1}/{n}</span>
       {n > 1 && <button type="button" className="hbn-arr l" aria-label="Previous" onClick={() => go(rtl ? 1 : -1)}>{rtl ? "›" : "‹"}</button>}
       {n > 1 && <button type="button" className="hbn-arr r" aria-label="Next" onClick={() => go(rtl ? -1 : 1)}>{rtl ? "‹" : "›"}</button>}
-      {n > 1 && n <= 12 && <div className="hbn-dots">{list.map((s, k) => <button type="button" key={k} className={k === cur ? "on" : ""} aria-label={"Slide " + (k + 1)} onClick={() => setI(k)} />)}</div>}
+      {n > 1 && n <= 12 && <div className="hbn-dots"><span className="hbn-n" aria-hidden="true">{String(cur + 1).padStart(2, "0")}</span><div className="hbn-segs">{list.map((s, k) => <button type="button" key={k} className={k === cur ? "on" : k < cur ? "past" : ""} aria-label={"Slide " + (k + 1) + " / " + n} aria-current={k === cur ? "true" : undefined} onClick={() => setI(k)} />)}</div><span className="hbn-n end" aria-hidden="true">{String(n).padStart(2, "0")}</span></div>}
     </section>
   );
 }

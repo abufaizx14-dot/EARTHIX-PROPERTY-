@@ -1,3 +1,27 @@
+# Round 41 (v41)
+- Logo icon: on the home page it opens the big logo; on every other page it goes to Home.
+- Newsletter: button disabled while sending, clear green success line, errors shown as alert, email trimmed.
+
+# Round 40 (v40) - PageSpeed fixes + Website text editor
+- Illustrated card images are static files (/scenes/*.svg, cached 1 year); home HTML no longer carries ~2 MB inline data URLs.
+- Cloudflare Turnstile loads only near viewport; Google Map in footer loads on tap.
+- CSP allows Cloudflare Web Analytics beacon.
+- Fixed invalid ARIA (role=listitem on links); removed opacity-0 entrance animations; deferred a forced reflow in Reviews.
+- Darker text colours for low-contrast labels.
+- Admin > Content > Website text: edit any site text/heading in en/hi/ur, with reset.
+
+## Round 39 (v39)
+- NEW Admin > Website > Placements: choose where properties appear. Pick pages (one or many) and a position (top / bottom of any page, or inside Home after Categories / Showcase / Reviews), Grid or Slider, Small / Medium / Large cards, and the properties (hand-picked with up/down order, or Latest added, or Featured). Live preview for phone and desktop width. Saved in settings.placements (existing site_json row), no SQL change.
+- "Automatic spots" switches: new properties no longer have to appear by themselves in the home "Top picks" strip and "Showcase" row. Default stays ON so nothing changes until the admin turns them off.
+- Hero slide pipeline: numbered gold timeline (01 ━━ ━━ 08) with tap-friendly segments and a diamond marker on the current slide.
+- Footer: phone is back to the original light look; desktop keeps the 3-column layout but on a white background.
+- New files: lib/app/placements.js, components/home/Placements.jsx, components/admin/AdminPlacements.jsx.
+
+## Round 38 (v38)
+- Stat strip: "Admin-verified" box is back (4 boxes). It shows a real count when listings are verified, otherwise a check mark, never an invented number. Strip and search card now have a 16 px gutter on phones so box edges are no longer cut at the screen side.
+- Hero banner slide pipeline: the old dots became big white blobs on phones (tap-padding bug). Now a glass capsule with thin segments and a gold active segment; tap area is an invisible ::before. Same fix for the other dots (.dots, .sdots).
+- Footer redesigned: royal dark-ink footer, desktop 3 columns (brand + social | Properties + Company | Contact with tel/mail links and Get Directions button), bottom bar with copyright left and legal links right; stacked on phone.
+
 ## Round 37 (v37)
 - Sell / Buy / Rent progress pipeline redesigned: gold progress ring, gold-rimmed medallion steps joined by lines that fill as fields are done, glowing current step, check mark when done. Same props and accessibility (role=progressbar).
 - Google title/description: home title is now "Earthix Property | Premium Land, Plots & Homes in Saharsa" (no "dealer" word) with a clean English description (Hindi and Urdu versions too). Removed the "Zameen, Plot, Ghar, Dukan" suffix.

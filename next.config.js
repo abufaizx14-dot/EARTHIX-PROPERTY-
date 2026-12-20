@@ -4,12 +4,12 @@ const supabaseHost = (() => { try { return new URL(process.env.NEXT_PUBLIC_SUPAB
 // Report-Only policy. 'unsafe-inline' stays for now because Next.js writes small inline scripts; a nonce based policy is the next step.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://cloudflareinsights.com",
   "frame-src https://challenges.cloudflare.com https://www.google.com https://maps.google.com",
   "worker-src 'self'",
   "manifest-src 'self'",

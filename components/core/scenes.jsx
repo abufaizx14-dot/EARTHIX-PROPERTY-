@@ -61,15 +61,9 @@ function sceneMarkup(id, v = 0) {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + view.vb + '" width="400" height="300">' + getScenes()[id]() + tint + "</svg>";
 }
 
-// short blob: link when the browser allows it (cheap for every <img>), long data: link otherwise
-function sceneUrl(id, v = 0) {
-  const key = id + ":" + v;
-  if (!sceneUrls[key]) {
-    try { sceneUrls[key] = URL.createObjectURL(new Blob([sceneMarkup(id, v)], { type: "image/svg+xml" })); }
-    catch (e) { sceneUrls[key] = sceneDataUrl(id, v); }
-  }
-  return sceneUrls[key];
-}
+// Static files (public/scenes/<category>-<view>.svg): same on the server and in the browser, cached for a year.
+// The old way put a long data: link in every card of the page HTML (about 2 MB for the home page).
+function sceneUrl(id, v = 0) { return "/scenes/" + id + "-" + (SCENE_VIEWS[v] ? v : 0) + ".svg"; }
 
 function sceneDataUrl(id, v = 0) { const key = id + ":" + v; return sceneData[key] || (sceneData[key] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(sceneMarkup(id, v))); }
 
