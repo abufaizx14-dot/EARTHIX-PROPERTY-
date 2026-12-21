@@ -33,6 +33,17 @@
 - Darker text colours for low-contrast labels.
 - Admin > Content > Website text: edit any site text/heading in en/hi/ur, with reset.
 
+## Round 47
+- Logo: new /logo-72.webp for the 36px header logo (was 96px file -> PageSpeed "image larger than needed").
+- Admin save: every change is now sent to the server (no longer skipped if first load was slow), auto-retry 2x, flush when the tab is hidden, and a clear toast: "Saved on the server" or the real reason it failed. Admin loading no longer fails completely if one optional table errors.
+- Subscribe/forms: when the server answer is not JSON the error now shows (code httpNNN); DB key/permission/table problems show code badkey/perm/notable.
+
+## Round 46
+- Console 404 fix: images no longer use /_next/image (not available on Cloudflare); plain <img> everywhere.
+- Accessibility: hero timeline buttons now 24px touch area; outline buttons (Browse properties) AA contrast.
+- Security: Content-Security-Policy is now ENFORCED (+upgrade-insecure-requests); HSTS 2 years + includeSubDomains (no preload); http->https 308 redirect in middleware.
+- After deploy test: forms, Turnstile, map, videos, admin. Also enable Cloudflare SSL/TLS > Edge Certificates > Always Use HTTPS.
+
 ## Round 39 (v39)
 - NEW Admin > Website > Placements: choose where properties appear. Pick pages (one or many) and a position (top / bottom of any page, or inside Home after Categories / Showcase / Reviews), Grid or Slider, Small / Medium / Large cards, and the properties (hand-picked with up/down order, or Latest added, or Featured). Live preview for phone and desktop width. Saved in settings.placements (existing site_json row), no SQL change.
 - "Automatic spots" switches: new properties no longer have to appear by themselves in the home "Top picks" strip and "Showcase" row. Default stays ON so nothing changes until the admin turns them off.

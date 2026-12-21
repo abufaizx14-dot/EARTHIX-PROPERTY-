@@ -182,7 +182,7 @@ test("round 34: fonts do not block, unused font gone, real counters, no public a
   assert.ok(/return <span>\{to\}<\/span>/.test(read("components/home/Info.jsx")), "counter renders the real number");
   assert.ok(!/#\/admin/.test(read("components/layout/Footer.jsx")), "no admin link in the footer");
   const cfg = read("next.config.js");
-  assert.ok(/Strict-Transport-Security/.test(cfg) && /Content-Security-Policy-Report-Only/.test(cfg) && /Cross-Origin-Opener-Policy/.test(cfg));
+  assert.ok(/Strict-Transport-Security/.test(cfg) && /key: "Content-Security-Policy"/.test(cfg) && /Cross-Origin-Opener-Policy/.test(cfg));
   const llms = read("public/llms.txt");
   assert.ok(/^# /.test(llms) && /^> /m.test(llms) && /\]\(https:\/\/earthixproperty\.in/.test(llms), "llms.txt follows the format");
   assert.ok(/seen\.indexOf\(k\) >= 0/.test(read("components/home/HeroCard.jsx")), "hero slides after the first are mounted lazily");

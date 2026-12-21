@@ -1,6 +1,5 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import Image from "next/image";
 import { CATEGORIES } from "@/lib/app/constants";
 import { sceneDataUrl, sceneKey, sceneUrl } from "@/components/core/scenes";
 
@@ -71,8 +70,6 @@ function SafeImg({ src, category, alt, width = 800, height = 600, className = ""
   useEffect(() => { setFailed(false); }, [src]);
   const sv = sceneKey(src);
   if (sv !== null || !src || failed) return <SceneSvg category={category} label={alt} eager={eager} variant={sv === null ? 0 : sv} />;
-  // Supabase Storage and local images go through next/image (Cloudflare Images binding); other hosts keep a plain <img>
-  if (src.startsWith("/") || (process.env.NEXT_PUBLIC_SUPABASE_URL && src.startsWith(process.env.NEXT_PUBLIC_SUPABASE_URL + "/storage/"))) return <Image className={className} src={src} alt={alt} width={width} height={height} priority={eager} fetchPriority={eager ? "high" : undefined} sizes="(max-width: 700px) 100vw, 640px" onError={() => setFailed(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />;
   return <img className={className} src={resizeUrl(withFmt(src), Math.min(width, 800))} srcSet={srcSetFor(src)} sizes={srcSetFor(src) ? IMG_SIZES : undefined} alt={alt} width={width} height={height} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding={eager ? "sync" : "async"} referrerPolicy="no-referrer" onError={() => setFailed(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />;
 }
 

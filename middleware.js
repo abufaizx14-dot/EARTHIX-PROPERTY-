@@ -14,6 +14,14 @@ function pickLocale(request) {
 
 export async function middleware(request) {
   const { pathname } = request.nextUrl;
+  // http:// -> https:// (the scheme comes from Cloudflare headers; localhost is skipped)
+  const host = request.headers.get("host") || "";
+  let scheme = request.headers.get("x-forwarded-proto") || "";
+  try { scheme = scheme || JSON.parse(request.headers.get("cf-visitor") || "{}").scheme || ""; } catch (e) {}
+  if (scheme === "http" && !/^(localhost|127\.|\[::1\])/.test(host)) {
+    const u = request.nextUrl.clone(); u.protocol = "https:"; u.port = "";
+    return NextResponse.redirect(u, 308);
+  }
   const seg = pathname.split("/")[1];
   // 1) every public URL carries a locale: /  ->  /en , /properties -> /en/properties
   if (!LOCALES.includes(seg)) {

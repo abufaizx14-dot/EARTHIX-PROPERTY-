@@ -2859,3 +2859,13 @@ html[lang=hi] .pf .pf-cols h4,html[lang=hi] .pf .pf-contact h4,html[lang=ur] .pf
 .dsh-act-tx b em{font:800 11px/1 var(--display,Inter),sans-serif;font-style:normal;background:var(--a11y-d);color:#fff;border-radius:99px;padding:3px 7px}
 .dsh-act-tx small{font:500 12.5px/1.35 var(--display,Inter),sans-serif;color:var(--body)}
 .dsh-act i{font:400 22px/1 sans-serif;font-style:normal;color:var(--a11y-d)}
+
+/* Round 46: accessibility — 24px+ hit area for hero timeline buttons (line drawn by ::before), AA contrast for outline buttons */
+.hbn .hbn-segs button{height:24px;min-height:24px;background:transparent!important;box-shadow:none!important;border-radius:0}
+.hbn .hbn-segs button::before{content:"";position:absolute;inset:auto 0;top:50%;height:3px;margin-top:-1.5px;border-radius:3px;background:rgba(255,255,255,.34);transition:background .35s,box-shadow .35s,height .25s}
+.hbn .hbn-segs button.past::before{background:linear-gradient(90deg,#b98a3e,#e2be78)}
+.hbn .hbn-segs button.on::before{height:5px;margin-top:-2.5px;background:linear-gradient(90deg,#f6dc9c,#d9a441);box-shadow:0 0 10px rgba(240,213,149,.75)}
+.hbn .hbn-segs button.on::after{right:-1px}
+@media(min-width:900px){.hbn .hbn-segs button{height:24px}.hbn .hbn-segs button::before{height:4px;margin-top:-2px}.hbn .hbn-segs button.on::before{height:6px;margin-top:-3px}}
+.btn.btn-outline{color:var(--a11y-d);border-color:var(--a11y-d);background:#fff}
+.btn.btn-outline:hover{background:var(--teal-soft);color:var(--a11y-d)}

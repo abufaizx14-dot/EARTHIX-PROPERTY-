@@ -106,7 +106,8 @@ async function handle(req, { params }) {
     if (/slot_full/.test(error.message || "")) return bad("slot_full", 409);
     if (error.code === "23505") return bad("duplicate_id", 409);
     console.error("submit", kind, error.code, error.message);
-    return NextResponse.json({ error: "failed", code: String(error.code || "db").slice(0, 12) }, { status: 500 }); // the short code lets the owner see what the database said
+    const msg = String(error.message || ""); const code = /api key|jwt|apikey/i.test(msg) ? "badkey" : /permission denied|row-level/i.test(msg) ? "perm" : /does not exist|schema cache/i.test(msg) ? "notable" : String(error.code || "db").slice(0, 12);
+    return NextResponse.json({ error: "failed", code }, { status: 500 }); // the short code lets the owner see what the database said
   }
   return NextResponse.json({ ok: true });
 }

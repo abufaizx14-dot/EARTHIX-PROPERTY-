@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const supabaseHost = (() => { try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname; } catch (e) { return null; } })();
 
-// Report-Only policy. 'unsafe-inline' stays for now because Next.js writes small inline scripts; a nonce based policy is the next step.
+// Enforced policy. 'unsafe-inline' stays for now because Next.js writes small inline scripts; a nonce based policy is the next step.
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
@@ -17,6 +17,7 @@ const CSP = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'self'",
+  "upgrade-insecure-requests",
 ].join("; ");
 
 const nextConfig = {
@@ -33,12 +34,11 @@ const nextConfig = {
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "X-Frame-Options", value: "SAMEORIGIN" },
         { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()" },
-        // HSTS without "preload" and without includeSubDomains first (safe start). Raise later once every subdomain is https.
-        { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        // HSTS 2 years + subdomains. No "preload" on purpose (that one is hard to undo).
+        { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
         // allow-popups keeps Google sign-in style pop-ups and the map links working
         { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
-        // Report-Only: nothing is blocked, the browser console only lists what a strict policy WOULD block. Fix the list, then switch the key to Content-Security-Policy.
-        { key: "Content-Security-Policy-Report-Only", value: CSP },
+        { key: "Content-Security-Policy", value: CSP },
       ] },
     ];
   },

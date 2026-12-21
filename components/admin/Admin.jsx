@@ -180,14 +180,17 @@ function AdminPage({ db, setDb, toast }) {
   const isAdmin = !!(db.session && db.session.role === "admin");
   const commit = (fn) => {
     const d = getDb(); fn(d); const saved = saveDb(d).ok; if (!saved) toast(T.storageFull[0]); setDb({ ...d });
-    if (REMOTE && loaded.current) debounced("pub", () => { pushPublicChanges().then((e) => { if (e) toast("Saved here, but the server update failed. Change something again to retry."); }); }, 500);
+    // every change is sent to the server (also if the first load was slow); a failed send is retried and the reason is shown
+    if (REMOTE) debounced("pub", () => { const send = (n) => pushPublicChanges().then((e) => { if (!e) { toast("Saved on the server ✓"); return; } if (n < 2) { setTimeout(() => send(n + 1), 1500); return; } toast("NOT saved on the server (" + (e.status ? e.status + " " : "") + String(e.message || "error").slice(0, 90) + "). Do not close this page; change something again to retry."); }); send(0); }, 300);
     return saved;
   };
   useEffect(() => {
     if (!REMOTE || !isAdmin) return undefined;
+    const flush = () => { if (document.visibilityState === "hidden") pushPublicChanges(); };
+    document.addEventListener("visibilitychange", flush);
     let dead = false;
     loadAdminData().then((d) => { if (!dead) { loaded.current = true; setDb({ ...d }); } }).catch(() => { if (!dead) toast("Could not load the latest data from the server."); });
-    return () => { dead = true; };
+    return () => { dead = true; document.removeEventListener("visibilitychange", flush); };
   }, [isAdmin]);
   if (!isAdmin) {
     const login = (e) => {
