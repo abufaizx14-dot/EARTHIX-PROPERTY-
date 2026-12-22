@@ -246,3 +246,8 @@ test("round 50: CSP uses a nonce instead of unsafe-inline for scripts", async ()
   assert.ok(buildCsp("", true).includes("script-src 'self' 'unsafe-inline'"), "emergency switch");
   assert.ok(/nonce=\{nonce\}/.test(read("app/[locale]/layout.js")) && /x-nonce/.test(read("middleware.js")));
 });
+
+test("round 52: Newsletter success message can use L3 (was 'L3 is not defined')", () => {
+  const src = read("components/home/Reviews.jsx");
+  assert.ok(/import \{ L3 \} from "@\/lib\/app\/content"/.test(src) && /L3\(lang, "Thank you! You are subscribed\./.test(src));
+});

@@ -1,3 +1,15 @@
+# Round 54
+- GTmetrix check (57 %, TBT 821 ms): PwaInstall and ErrorWatch now start only when the browser is idle, so there is less JavaScript work while the page loads.
+- Not a code bug: GTmetrix tests from Seattle (far from the server, TTFB 716 ms) and Google PageSpeed uses a different simulation, so the two scores are never equal. Biggest remaining costs are the shared JavaScript bundle (~390 KB) and the HTML data (~335 KB).
+
+# Round 53
+- Image delivery: cards now ask for the right size (new 360 px variant + tighter `sizes` on deal, category and placement cards), so phones download smaller pictures.
+- Hydration: OfflineBanner no longer reads navigator.onLine during the first render (server and browser now render the same first HTML).
+- NOT fixable from code: React #418 (text) may also come from Cloudflare rewriting the HTML - turn OFF Email Address Obfuscation, Rocket Loader and Auto Minify (HTML) in Cloudflare > Speed / Scrape Shield. Slow first byte (2 s) is server/DB time; smart placement and stale-while-revalidate are already on.
+
+# Round 52
+- FIXED Subscribe "Could not send (code L3 is not defined)": the thank-you message used L3 without importing it, so the page crashed AFTER the server had accepted the email. Import added. (The server side was fine.)
+
 # Round 51
 - Google search / browser-tab icon: the FULL logo (emblem + EARTHIX PROPERTY banner) now sits fully inside the circle on a dark background (source file logo.webp is only 256px, a bigger original gives a sharper icon): /favicon.ico (16-96px) and /icons/favicon-48/96/192.png, emblem fills the circle Google crops to. Declared in the page head.
 

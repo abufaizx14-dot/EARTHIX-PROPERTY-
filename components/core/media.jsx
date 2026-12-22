@@ -60,18 +60,18 @@ const CDN_RE = /images\.unsplash\.com|images\.pexels\.com/;
 const resizeUrl = (u, w) => (CDN_RE.test(u) ? (/[?&]w=\d+/.test(u) ? u.replace(/([?&]w=)\d+/, "$1" + w) : u + (u.includes("?") ? "&" : "?") + "w=" + w) : u);
 // Unsplash can send WebP/AVIF by itself (auto=format) at a lower quality: much smaller files, same picture.
 const withFmt = (u) => (/images\.unsplash\.com/.test(u) && !/[?&]auto=/.test(u) ? u + (u.includes("?") ? "&" : "?") + "auto=format&q=70" : u);
-const IMG_WIDTHS = [480, 720, 960];
+const IMG_WIDTHS = [360, 480, 720, 960];
 const IMG_SIZES = "(max-width: 700px) 100vw, 640px";
 // srcset for photos from Unsplash / Pexels, so a phone downloads a phone-sized picture instead of one made for a big screen.
 const MEDIA_RE = /^\/api\/media\/[a-z0-9]+\.(webp|jpg|jpeg|png)$/;
 const srcSetFor = (u) => (MEDIA_RE.test(u) ? IMG_WIDTHS.map((w) => u + "?w=" + w + " " + w + "w").join(", ") : CDN_RE.test(u) ? IMG_WIDTHS.map((w) => resizeUrl(withFmt(u), w) + " " + w + "w").join(", ") : undefined);
 
-function SafeImg({ src, category, alt, width = 800, height = 600, className = "", eager = false }) {
+function SafeImg({ src, category, alt, width = 800, height = 600, className = "", eager = false, sizes }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => { setFailed(false); }, [src]);
   const sv = sceneKey(src);
   if (sv !== null || !src || failed) return <SceneSvg category={category} label={alt} eager={eager} variant={sv === null ? 0 : sv} />;
-  return <img className={className} src={resizeUrl(withFmt(src), Math.min(width, 800))} srcSet={srcSetFor(src)} sizes={srcSetFor(src) ? IMG_SIZES : undefined} alt={alt} width={width} height={height} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding={eager ? "sync" : "async"} referrerPolicy="no-referrer" onError={() => setFailed(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />;
+  return <img className={className} src={resizeUrl(withFmt(src), Math.min(width, 800))} srcSet={srcSetFor(src)} sizes={srcSetFor(src) ? (sizes || IMG_SIZES) : undefined} alt={alt} width={width} height={height} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding={eager ? "sync" : "async"} referrerPolicy="no-referrer" onError={() => setFailed(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />;
 }
 
 export { ICON_PATHS, IMG_SIZES, Icon, SCENE_COLORS, SafeImg, SceneSvg, WhatsAppIcon, resizeUrl, srcSetFor, withFmt };

@@ -32,6 +32,18 @@ import { HOME_ACTIVE } from "@/components/forms/hints";
 const AppCtx = createContext(null);
 export const useApp = () => useContext(AppCtx);
 
+// Mounts its children only after the browser is idle: less work while the page is being hydrated (lower Total Blocking Time).
+function Idle({ children }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let t, id;
+    const go = () => setOn(true);
+    if ("requestIdleCallback" in window) id = window.requestIdleCallback(go, { timeout: 4000 }); else t = setTimeout(go, 2500);
+    return () => { if (id) window.cancelIdleCallback(id); if (t) clearTimeout(t); };
+  }, []);
+  return on ? children : null;
+}
+
 function Inner({ lang, initial, children }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -132,8 +144,8 @@ function Inner({ lang, initial, children }) {
         <MediaViewerHost />
         <Floating settings={settings} />
         <ConsentManager />
-        <PwaInstall />
-        <ErrorWatch />
+        <Idle><PwaInstall /></Idle>
+        <Idle><ErrorWatch /></Idle>
         {msg && <div className="toast" role="status">{tr(msg)}</div>}
         <DoneCard d={done} onClose={() => setDone(null)} />
       </AppCtx.Provider>

@@ -31,7 +31,7 @@ function CatCard({ slug }) {
   const sub = n > 0 ? [n + (n === 1 ? " listing" : " listings"), n + " लिस्टिंग", n + " لسٹنگ"][i] : ["Explore", "देखें", "دیکھیں"][i];
   return (
     <A className="cc" href={"#/buy/" + slug}>
-      <div className="im cc-im"><SafeImg src={((getDb().settings.catImages || {})[slug]) || IMG.categories[slug]} category={slug} alt={c.name[i]} width={600} height={750} /></div>
+      <div className="im cc-im"><SafeImg src={((getDb().settings.catImages || {})[slug]) || IMG.categories[slug]} category={slug} alt={c.name[i]} width={600} height={750} sizes="(max-width: 700px) 50vw, 300px" /></div>
       <i className="cc-ov" aria-hidden="true" />
       <span className="cc-grp">{GROUP_NAME[groupOf(slug)][i]}</span>
       <div className="cc-b"><b>{c.name[i]}</b><small>{sub}</small></div>

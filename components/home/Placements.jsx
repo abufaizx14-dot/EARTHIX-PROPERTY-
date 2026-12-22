@@ -18,7 +18,7 @@ function PlaceCard({ p, size, k }) {
   return (
     <A className="plc" style={{ "--k": k }} href={"#/property/" + p.id} aria-label={title}>
       <div className="plc-im">
-        <SafeImg src={img} category={p.category} alt={title} width={size === "l" ? 640 : 480} height={size === "l" ? 400 : 360} />
+        <SafeImg src={img} category={p.category} alt={title} width={size === "l" ? 640 : 480} height={size === "l" ? 400 : 360} sizes="(max-width: 700px) 90vw, 360px" />
         <span className="plc-cat">{catName(p.category, lang)}</span>
         {p.verified && <span className="plc-ver"><Icon name="shield" size={11} />{t("verified")}</span>}
       </div>

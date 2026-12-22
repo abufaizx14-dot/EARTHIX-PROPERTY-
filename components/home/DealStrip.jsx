@@ -89,7 +89,7 @@ function DealStrip({ more }) {
             return (
               <A key={p.id} className="dcard" style={{ "--k": k }} href={"#/property/" + p.id} aria-label={title2}>
                 <div className="dim">
-                  <SafeImg src={img} category={p.category} alt={title2} width={480} height={360} />
+                  <SafeImg src={img} category={p.category} alt={title2} width={480} height={360} sizes="(max-width: 700px) 90vw, 360px" />
                   <span className="dcat">{catName(p.category, lang)}</span>
                   {p.verified && <span className="dver"><Icon name="shield" size={11} />{t("verified")}</span>}
                 </div>

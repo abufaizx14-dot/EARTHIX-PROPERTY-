@@ -14,6 +14,7 @@ import { REMOTE, submitRemote } from "@/lib/app/backend";
 import { consentProof, optGet, optSet } from "@/lib/app/consent";
 import { useConsentGate } from "@/components/forms/ConsentBox";
 import { QUEUED_MSG } from "@/lib/app/backend";
+import { L3 } from "@/lib/app/content";
 import { tr } from "@/lib/i18n";
 
 
