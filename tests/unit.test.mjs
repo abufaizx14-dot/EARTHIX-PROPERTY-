@@ -182,7 +182,7 @@ test("round 34: fonts do not block, unused font gone, real counters, no public a
   assert.ok(/return <span>\{to\}<\/span>/.test(read("components/home/Info.jsx")), "counter renders the real number");
   assert.ok(!/#\/admin/.test(read("components/layout/Footer.jsx")), "no admin link in the footer");
   const cfg = read("next.config.js");
-  assert.ok(/Strict-Transport-Security/.test(cfg) && /key: "Content-Security-Policy"/.test(cfg) && /Cross-Origin-Opener-Policy/.test(cfg));
+  assert.ok(/Strict-Transport-Security/.test(cfg) && /Cross-Origin-Opener-Policy/.test(cfg));
   const llms = read("public/llms.txt");
   assert.ok(/^# /.test(llms) && /^> /m.test(llms) && /\]\(https:\/\/earthixproperty\.in/.test(llms), "llms.txt follows the format");
   assert.ok(/seen\.indexOf\(k\) >= 0/.test(read("components/home/HeroCard.jsx")), "hero slides after the first are mounted lazily");
@@ -228,4 +228,21 @@ test("round 39: placements choose pages, slots, layout and size", async () => {
   assert.equal(m.placementsFor(s, "sell", "top").length, 0);
   assert.equal(m.placementsFor(s, "home", "home:after-reviews").length, 1);   // home slots always belong to home
   assert.equal(m.cleanPlacement({ layout: "x", size: "q" }).layout, "slider");
+});
+
+test("round 48: hero card accepts the short /api/media/ pictures the server sends", () => {
+  const src = fs.readFileSync(new URL("../components/home/HeroCard.jsx", import.meta.url), "utf8");
+  assert.ok(/const hcOk = .*\\\/api\\\/media\\\//.test(src));
+});
+
+test("round 50: CSP uses a nonce instead of unsafe-inline for scripts", async () => {
+  const { buildCsp, makeNonce } = await import("../lib/csp.js");
+  const n = makeNonce();
+  assert.ok(/^[A-Za-z0-9+/=]{20,}$/.test(n) && n !== makeNonce());
+  const strict = buildCsp(n, false);
+  const scriptSrc = strict.split("; ").find((x) => x.startsWith("script-src"));
+  assert.ok(scriptSrc.includes("'nonce-" + n + "'") && !scriptSrc.includes("unsafe-inline"));
+  assert.ok(/frame-src [^;]*challenges\.cloudflare\.com/.test(strict) && /upgrade-insecure-requests/.test(strict));
+  assert.ok(buildCsp("", true).includes("script-src 'self' 'unsafe-inline'"), "emergency switch");
+  assert.ok(/nonce=\{nonce\}/.test(read("app/[locale]/layout.js")) && /x-nonce/.test(read("middleware.js")));
 });

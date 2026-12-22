@@ -1,3 +1,31 @@
+# Round 51
+- Google search / browser-tab icon: the FULL logo (emblem + EARTHIX PROPERTY banner) now sits fully inside the circle on a dark background (source file logo.webp is only 256px, a bigger original gives a sharper icon): /favicon.ico (16-96px) and /icons/favicon-48/96/192.png, emblem fills the circle Google crops to. Declared in the page head.
+
+# Round 50
+- CSP: 'unsafe-inline' removed from script-src. Every page request now gets a fresh nonce (middleware.js + lib/csp.js); Next.js stamps it on its scripts and layout.js on the font script. style-src keeps 'unsafe-inline' (React inline styles).
+- Emergency switch: Cloudflare variable CSP_RELAXED=1 brings the old relaxed script policy back (no code change).
+
+# Round 49
+- Speed: Worker placement "smart" (closer to Supabase, lower first-byte time); public data served stale-while-revalidate (visitor never waits for the 4 DB reads after the first one); uploaded pictures are sent in phone sizes (/api/media/x.webp?w=480|720|960 through the Cloudflare Images binding, original file if that fails) with srcset + matching hero preload.
+- Accessibility: hero timeline buttons are 24px wide x 24px tall (touch-target rule).
+- Layout: footer logo and property thumbnails now have width/height.
+- Console error React #418 (hydration): the "x weeks ago" text of reviews is now written after load (clock dependent). If the error stays, turn off Cloudflare Email Address Obfuscation, Rocket Loader and Auto Minify (HTML).
+
+# Round 48
+- FIXED: uploaded Hero card photo/video vanished after refresh. Cause (Round 42): the server sends uploaded files as short /api/media/... addresses, but the hero card only accepted https: and data:image, so it dropped them and showed the default picture. Now /api/media/ is accepted.
+- Subscribe/forms: the error now always shows what went wrong in brackets (code or short reason).
+
+# Round 47
+- Logo: new /logo-72.webp for the 36px header logo (was 96px file -> PageSpeed "image larger than needed").
+- Admin save: every change is now sent to the server (no longer skipped if first load was slow), auto-retry 2x, flush when the tab is hidden, and a clear toast: "Saved on the server" or the real reason it failed. Admin loading no longer fails completely if one optional table errors.
+- Subscribe/forms: when the server answer is not JSON the error now shows (code httpNNN); DB key/permission/table problems show code badkey/perm/notable.
+
+# Round 46
+- Console 404 fix: images no longer use /_next/image (not available on Cloudflare); plain <img> everywhere.
+- Accessibility: hero timeline buttons now 24px touch area; outline buttons (Browse properties) AA contrast.
+- Security: Content-Security-Policy is now ENFORCED (+upgrade-insecure-requests); HSTS 2 years + includeSubDomains (no preload); http->https 308 redirect in middleware.
+- After deploy test: forms, Turnstile, map, videos, admin. Also enable Cloudflare SSL/TLS > Edge Certificates > Always Use HTTPS.
+
 # Round 45
 - Admin Overview: new "Manage everything" hub - every admin job in 5 groups (Leads, Catalogue, Website look, Website words, System). Each card opens the right tab; Website cards open the exact Content section (Hero card, Banner slides, Category photos, Website text, Shayari, Meeting lists).
 - Website Editor menu card is brighter (follows the theme colour set in Admin > Brand).
@@ -32,17 +60,6 @@
 - Fixed invalid ARIA (role=listitem on links); removed opacity-0 entrance animations; deferred a forced reflow in Reviews.
 - Darker text colours for low-contrast labels.
 - Admin > Content > Website text: edit any site text/heading in en/hi/ur, with reset.
-
-## Round 47
-- Logo: new /logo-72.webp for the 36px header logo (was 96px file -> PageSpeed "image larger than needed").
-- Admin save: every change is now sent to the server (no longer skipped if first load was slow), auto-retry 2x, flush when the tab is hidden, and a clear toast: "Saved on the server" or the real reason it failed. Admin loading no longer fails completely if one optional table errors.
-- Subscribe/forms: when the server answer is not JSON the error now shows (code httpNNN); DB key/permission/table problems show code badkey/perm/notable.
-
-## Round 46
-- Console 404 fix: images no longer use /_next/image (not available on Cloudflare); plain <img> everywhere.
-- Accessibility: hero timeline buttons now 24px touch area; outline buttons (Browse properties) AA contrast.
-- Security: Content-Security-Policy is now ENFORCED (+upgrade-insecure-requests); HSTS 2 years + includeSubDomains (no preload); http->https 308 redirect in middleware.
-- After deploy test: forms, Turnstile, map, videos, admin. Also enable Cloudflare SSL/TLS > Edge Certificates > Always Use HTTPS.
 
 ## Round 39 (v39)
 - NEW Admin > Website > Placements: choose where properties appear. Pick pages (one or many) and a position (top / bottom of any page, or inside Home after Categories / Showcase / Reviews), Grid or Slider, Small / Medium / Large cards, and the properties (hand-picked with up/down order, or Latest added, or Featured). Live preview for phone and desktop width. Saved in settings.placements (existing site_json row), no SQL change.

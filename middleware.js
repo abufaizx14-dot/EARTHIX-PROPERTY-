@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
+import { buildCsp, makeNonce } from "@/lib/csp";
 
 const LOCALES = ["en", "hi", "ur"];
 const DEFAULT_LOCALE = "en";
@@ -13,6 +14,18 @@ function pickLocale(request) {
 }
 
 export async function middleware(request) {
+  // one new nonce per page request; Next.js reads it from the request header and stamps it on its own scripts
+  const relaxed = process.env.CSP_RELAXED === "1";
+  const nonce = relaxed ? "" : makeNonce();
+  const csp = buildCsp(nonce, relaxed);
+  request.headers.set("content-security-policy", csp);
+  if (nonce) request.headers.set("x-nonce", nonce);
+  const res = await handle(request);
+  if (res && !(res.status >= 300 && res.status < 400)) res.headers.set("Content-Security-Policy", csp);
+  return res;
+}
+
+async function handle(request) {
   const { pathname } = request.nextUrl;
   // http:// -> https:// (the scheme comes from Cloudflare headers; localhost is skipped)
   const host = request.headers.get("host") || "";

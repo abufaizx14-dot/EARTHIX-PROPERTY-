@@ -29,7 +29,7 @@ function CtaBand({ onBook }) {
 
 // 3D coin-flip face (front + back, both upright) used by the footer logo and the splash screen.
 function SpinFaces({ cls, uid }) {
-  const one = (k, u) => (IMG.logo ? <img key={k} className={cls + " " + k} src={IMG.logo} alt="EARTHIX PROPERTY" draggable="false" /> : <span key={k} className={cls + " " + k}><PMLogo size={150} uid={u} /></span>);
+  const one = (k, u) => (IMG.logo ? <img key={k} className={cls + " " + k} src={IMG.logo} alt="EARTHIX PROPERTY" width="72" height="72" decoding="async" draggable="false" /> : <span key={k} className={cls + " " + k}><PMLogo size={150} uid={u} /></span>);
   return [one("sf-front", uid + "a"), one("sf-back", uid + "b")];
 }
 

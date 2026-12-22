@@ -19,7 +19,9 @@ export default async function LocaleLayout({ children, params }) {
   if (!LOCALES.includes(locale)) notFound();
   let initial = await getPublicData();
   // Admin pages fetch their own data in the browser: send only settings and locations so the server page stays small and fast.
-  const isAdminRoute = (await headers()).get("x-pm-admin") === "1";
+  const hdrs = await headers();
+  const isAdminRoute = hdrs.get("x-pm-admin") === "1";
+  const nonce = hdrs.get("x-nonce") || undefined; // set by middleware.js for the Content-Security-Policy
   if (isAdminRoute) initial = { settings: initial.settings, locations: initial.locations };
   else initial = stripMedia(initial); // uploaded pictures leave the HTML and load as cached files (/api/media/...)
   if (initial.settings) applyBrand(initial.settings);
@@ -36,7 +38,7 @@ export default async function LocaleLayout({ children, params }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* fonts are added by this tiny script so they never block the first paint; the noscript link is the fallback */}
-        <script dangerouslySetInnerHTML={{ __html: fontBootScript(locale) }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: fontBootScript(locale) }} />
         <noscript><link rel="stylesheet" href={fontHref("en")} /></noscript>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessLd(initial.settings || {})) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd()) }} />

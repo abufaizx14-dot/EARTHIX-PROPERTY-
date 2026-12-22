@@ -63,7 +63,8 @@ const withFmt = (u) => (/images\.unsplash\.com/.test(u) && !/[?&]auto=/.test(u) 
 const IMG_WIDTHS = [480, 720, 960];
 const IMG_SIZES = "(max-width: 700px) 100vw, 640px";
 // srcset for photos from Unsplash / Pexels, so a phone downloads a phone-sized picture instead of one made for a big screen.
-const srcSetFor = (u) => (CDN_RE.test(u) ? IMG_WIDTHS.map((w) => resizeUrl(withFmt(u), w) + " " + w + "w").join(", ") : undefined);
+const MEDIA_RE = /^\/api\/media\/[a-z0-9]+\.(webp|jpg|jpeg|png)$/;
+const srcSetFor = (u) => (MEDIA_RE.test(u) ? IMG_WIDTHS.map((w) => u + "?w=" + w + " " + w + "w").join(", ") : CDN_RE.test(u) ? IMG_WIDTHS.map((w) => resizeUrl(withFmt(u), w) + " " + w + "w").join(", ") : undefined);
 
 function SafeImg({ src, category, alt, width = 800, height = 600, className = "", eager = false }) {
   const [failed, setFailed] = useState(false);

@@ -24,6 +24,12 @@ const rvRating = (r) => { const n = Math.round(Number(r.rating)); return n >= 1 
 
 const rvColor = (name) => { let h = 0; String(name || "").split("").forEach((c) => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return RV_COLORS[h % RV_COLORS.length]; };
 
+// the "3 weeks ago" text depends on the clock, so it is written after the page has loaded (server and browser would never agree on it)
+function RvAgo({ at, lang }) {
+  const [s, setS] = useState("");
+  useEffect(() => { setS(rvAgo(at, lang)); }, [at, lang]);
+  return <span className="rv-ago">{s}</span>;
+}
 function rvAgo(at, lang) {
   const t0 = Number(at);
   if (!t0) return "";
@@ -88,7 +94,7 @@ function ReviewItem({ r, lang, voted, onHelpful }) {
         <RvAvatar r={r} />
         <div className="rv-who"><b>{r.name}</b>{role ? <small>{role}</small> : null}</div>
       </div>
-      <div className="rv-meta"><Stars value={rvRating(r)} size={15} />{r.at ? <span className="rv-ago">{rvAgo(r.at, lang)}</span> : null}</div>
+      <div className="rv-meta"><Stars value={rvRating(r)} size={15} />{r.at ? <RvAgo at={r.at} lang={lang} /> : null}</div>
       <p className={"rv-text" + (more ? " open" : "")}>{txt}</p>
       {long && <button type="button" className="rv-more" onClick={() => setMore((v) => !v)}>{more ? L("Less", "कम दिखाएँ", "کم دکھائیں") : L("More", "और पढ़ें", "مزید پڑھیں")}</button>}
       {reply ? <div className="rv-reply"><b>{L("Response from the owner", "मालिक का जवाब", "مالک کا جواب")}</b><p>{reply}</p></div> : null}
@@ -269,7 +275,7 @@ function Newsletter({ toast }) {
         if (!res.ok) { setErr(res.error); return; }
         const m = res.queued ? QUEUED_MSG : L3(lang, "Thank you! You are subscribed.", "धन्यवाद! आप सब्सक्राइब हो गए।", "شکریہ! آپ سبسکرائب ہو گئے۔");
         setOkMsg(m); toast(m); setEmail(""); setErr("");
-      }).catch(() => { setBusy(false); setErr("Could not send. Please try again."); });
+      }).catch((x) => { setBusy(false); setErr("Could not send. Please try again. (code " + String((x && x.message) || "js").replace(/[^\w .:-]/g, "").slice(0, 40) + ")"); });
     });
   };
   return (

@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // run the Worker close to Supabase (the page needs 4 database reads), which cuts the first-byte time
+  "placement": { "mode": "smart" },
   // next/image optimisation on Cloudflare (Images binding)
   "images": { "binding": "IMAGES" },
   // IP based rate limiting for /api/submit/* and /api/otp/*  (10 requests / 60 s per IP and endpoint)

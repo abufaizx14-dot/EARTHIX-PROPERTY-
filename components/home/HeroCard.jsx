@@ -14,7 +14,7 @@ import { A } from "@/components/core/A";
 const HC_DIM = { bright: 0.1, light: 0.2, medium: 0.35, dark: 0.55 };
 const HC_TS = { s: 0.85, m: 1, l: 1.18 };
 const hcVideo = (u) => /\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(String(u || ""));
-const hcOk = (u) => /^(https:\/\/|data:image\/)/i.test(String(u || "").trim());
+const hcOk = (u) => /^(https:\/\/|data:image\/|\/api\/media\/)/i.test(String(u || "").trim());
 
 function heroCardCfg(raw) {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -62,7 +62,7 @@ function HeroCard({ settings, onBook }) {
   }, [warm, idx, n]);
   // start downloading the first picture at once (before the card paints) so it appears without a coloured flash
   const first = list[0];
-  if (first && first.type !== "video" && /^\/api\/media\//.test(first.src)) { try { preload(first.src, { as: "image", fetchPriority: "high" }); } catch (e) { /* hint only */ } }
+  if (first && first.type !== "video" && /^\/api\/media\//.test(first.src)) { try { const ms = srcSetFor(first.src); preload(first.src, ms ? { as: "image", fetchPriority: "high", imageSrcSet: ms, imageSizes: IMG_SIZES } : { as: "image", fetchPriority: "high" }); } catch (e) { /* hint only */ } }
   if (first && first.type !== "video" && /^https:\/\//i.test(first.src) && !first.src.startsWith((process.env.NEXT_PUBLIC_SUPABASE_URL || "\u0000") + "/storage/")) { try { const ss = srcSetFor(first.src); preload(resizeUrl(withFmt(first.src), 800), ss ? { as: "image", fetchPriority: "high", imageSrcSet: ss, imageSizes: IMG_SIZES } : { as: "image", fetchPriority: "high" }); } catch (e) { /* hint only */ } }
   useEffect(() => {
     if (n < 2 || reduce) return undefined;

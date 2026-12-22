@@ -1,24 +1,7 @@
 /** @type {import('next').NextConfig} */
 const supabaseHost = (() => { try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname; } catch (e) { return null; } })();
 
-// Enforced policy. 'unsafe-inline' stays for now because Next.js writes small inline scripts; a nonce based policy is the next step.
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: blob: https:",
-  "media-src 'self' blob: https:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://cloudflareinsights.com",
-  "frame-src https://challenges.cloudflare.com https://www.google.com https://maps.google.com",
-  "worker-src 'self'",
-  "manifest-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'self'",
-  "upgrade-insecure-requests",
-].join("; ");
+// The Content-Security-Policy is built per request (with a nonce) in middleware.js / lib/csp.js.
 
 const nextConfig = {
   reactStrictMode: true,
@@ -38,7 +21,6 @@ const nextConfig = {
         { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
         // allow-popups keeps Google sign-in style pop-ups and the map links working
         { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
-        { key: "Content-Security-Policy", value: CSP },
       ] },
     ];
   },

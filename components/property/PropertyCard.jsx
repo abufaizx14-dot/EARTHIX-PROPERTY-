@@ -260,7 +260,7 @@ function MediaViewerHost() {
       {photos && hint && zs <= 1.001 && <div className="mv-hint">{L3(lang, "Double-tap or pinch to zoom · drag to move · swipe down to close", "ज़ूम के लिए डबल-टैप या पिंच करें · खिसकाएँ · बंद करने के लिए नीचे स्वाइप करें", "زوم کے لیے ڈبل ٹیپ یا پنچ کریں · کھسکائیں · بند کرنے کے لیے نیچے سوائپ کریں")}</div>}
       {n > 1 && gallery && <div className={"mv-thumbs" + (zs > 1.001 ? " hide" : "")} ref={thumbs}>{items.map((it, k) => it.t === "vid"
         ? <button type="button" key={k} className={"vt" + (k === i ? " on" : "")} aria-label={"Video " + (k + 1)} onClick={() => goTo(k)}><VidThumb info={it.info} /></button>
-        : <button type="button" key={k} className={k === i ? "on" : ""} aria-label={"Photo " + (k + 1)} onClick={() => goTo(k)}><img src={viewUrl(it.src, cat, 160)} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={(e) => { const d = sceneDataUrl(cat, sceneKey(it.src) === null ? 0 : sceneKey(it.src)); if (e.currentTarget.src !== d) e.currentTarget.src = d; }} /></button>)}</div>}
+        : <button type="button" key={k} className={k === i ? "on" : ""} aria-label={"Photo " + (k + 1)} onClick={() => goTo(k)}><img src={viewUrl(it.src, cat, 160)} alt="" width="160" height="120" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={(e) => { const d = sceneDataUrl(cat, sceneKey(it.src) === null ? 0 : sceneKey(it.src)); if (e.currentTarget.src !== d) e.currentTarget.src = d; }} /></button>)}</div>}
     </div>
   );
 }
@@ -277,14 +277,14 @@ function VidPoster({ info }) {
   const bad = () => { if (src && src === info.thumb && info.thumb2) setSrc(info.thumb2); else setSrc(""); };
   return (
     <div className={"vp-poster " + info.kind}>
-      {src ? <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} onError={bad} /> : <i className="vp-name">{info.label}</i>}
+      {src ? <img src={src} alt="" width="160" height="120" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} onError={bad} /> : <i className="vp-name">{info.label}</i>}
       <b className="vp-play" aria-hidden="true"><i /></b>
     </div>
   );
 }
 
 function VidThumb({ info }) {
-  return <span className={"vt-in " + info.kind}>{info.thumb2 ? <img src={info.thumb2} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" /> : <i>{info.label}</i>}<b className="vt-b" aria-hidden="true">▶</b></span>;
+  return <span className={"vt-in " + info.kind}>{info.thumb2 ? <img src={info.thumb2} alt="" width="160" height="120" loading="lazy" draggable={false} referrerPolicy="no-referrer" /> : <i>{info.label}</i>}<b className="vt-b" aria-hidden="true">▶</b></span>;
 }
 
 function VidStage({ info, title }) {
